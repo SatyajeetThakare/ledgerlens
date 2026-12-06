@@ -1,0 +1,7 @@
+Account Name,Test User
+Account Number,XXXXXXX5678
+State Bank of India
+Txn Date,Value Date,Description,Ref No./Cheque No.,Debit,Credit,Balance
+05 May 2025,05 May 2025,BY TRANSFER-INB IMPS/P2A/512345/FRIEND,IMPS512345,,"2,000.00","52,500.00"
+03 May 2025,03 May 2025,TO TRANSFER-UPI/DR/512399/AMAZON/amzn@apl,UPI512399,"1,499.00",,"50,500.00"
+01 May 2025,01 May 2025,TO TRANSFER-UPI/DR/512300/NETFLIX/netflix@hdfc,UPI512300,649.00,,"51,999.00"

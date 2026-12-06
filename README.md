@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LedgerLens
 
-## Getting Started
+Local-first bank statement analyzer. Import a year (or more) of bank and card statements, keep every
+transaction in a local SQLite file, and (in later phases) categorize and analyze spending with a local
+Ollama model. Nothing leaves your machine.
 
-First, run the development server:
+## Run it
+
+Requires Node.js 20+.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # optional; defaults work
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The database is created at `data/finance.db` on first run, with migrations applied and starter categories seeded.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Open **Import**, add an account (bank, type, last 4 digits).
+2. Drop one or more CSV statements for that account and press **Import**.
+3. Browse and filter on **Transactions**.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## What Phase 1 does
 
-## Learn More
+- Finds the header row automatically, even with account details above it, and maps columns for HDFC,
+  ICICI, SBI, Axis and Kotak style exports, plus card exports with an `Amount` + `Dr/Cr` column.
+- Parses Indian amount formats (`1,23,456.78`, `Dr`/`Cr` suffixes) into integer paise. Money is never a float.
+- Parses `DD/MM/YY`, `01-Apr-2025`, `2025-04-01` and detects day/month order.
+- Checks that every running balance reconciles, in either file order, and flags statements that don't.
+- Skips duplicates: the same file twice is rejected; overlapping statements only add new rows.
+- Cleans narrations (`UPI-SWIGGY-SWIGGY@ICICI-...` → `SWIGGY`) and tags the type (UPI, NEFT, ATM, auto-debit, fee...).
 
-To learn more about Next.js, take a look at the following resources:
+Not yet: PDF statements, categorization, analysis pages and the Ask chat. See the build plan in `CLAUDE.md`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Scripts
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the app |
+| `npm test` | Unit and import tests (Vitest) |
+| `npm run typecheck` | TypeScript check |
+| `npm run lint` | ESLint |
+| `npm run db:generate` | Create a migration after editing `lib/db/schema.ts` |
 
-## Deploy on Vercel
+## Layout
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+app/                 pages and API route handlers
+lib/db/              Drizzle schema, client (migrate + seed), seed categories
+lib/parsers/         CSV, column detection, money, dates, narration cleanup
+lib/import/          import service and balance reconciliation
+lib/queries/         read queries used by pages and APIs
+drizzle/             SQL migrations
+fixtures/            anonymized sample statements used by tests
+tests/               Vitest tests
+```

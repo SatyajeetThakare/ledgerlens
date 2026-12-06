@@ -1,103 +1,80 @@
-import Image from "next/image";
+import Link from "next/link";
+import { desc, eq, sql } from "drizzle-orm";
+import { getDb } from "@/lib/db/client";
+import { accounts, statements, transactions } from "@/lib/db/schema";
+import { formatMoney } from "@/lib/parsers/money";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default function Overview() {
+  const db = getDb();
+  const stats = db
+    .select({
+      count: sql<number>`count(*)`,
+      first: sql<string | null>`min(${transactions.txnDate})`,
+      last: sql<string | null>`max(${transactions.txnDate})`,
+      out: sql<number>`coalesce(sum(case when ${transactions.amount} < 0 then -${transactions.amount} end), 0)`,
+      in: sql<number>`coalesce(sum(case when ${transactions.amount} > 0 then ${transactions.amount} end), 0)`,
+    })
+    .from(transactions)
+    .get()!;
+  const recent = db
+    .select({ s: statements, bank: accounts.bank })
+    .from(statements)
+    .innerJoin(accounts, eq(accounts.id, statements.accountId))
+    .orderBy(desc(statements.id))
+    .limit(10)
+    .all();
+
+  if (stats.count === 0) {
+    return (
+      <div className="rounded-lg border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700">
+        <h1 className="text-xl font-semibold">No transactions yet</h1>
+        <p className="mt-2 text-zinc-600 dark:text-zinc-400">Import a CSV statement to get started.</p>
+        <Link href="/import" className="mt-4 inline-block rounded-md bg-zinc-900 px-4 py-2 text-sm text-white dark:bg-white dark:text-zinc-900">
+          Import statements
+        </Link>
+      </div>
+    );
+  }
+
+  const tiles = [
+    { label: "Transactions", value: stats.count.toLocaleString("en-IN") },
+    { label: "Period", value: `${stats.first} to ${stats.last}` },
+    { label: "Money out", value: formatMoney(stats.out) },
+    { label: "Money in", value: formatMoney(stats.in) },
+  ];
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+    <div className="space-y-8">
+      <h1 className="text-2xl font-semibold">Overview</h1>
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        {tiles.map((t) => (
+          <div key={t.label} className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="text-xs uppercase tracking-wide text-zinc-500">{t.label}</div>
+            <div className="mt-1 text-lg font-semibold tabular-nums">{t.value}</div>
+          </div>
+        ))}
+      </div>
+      <section>
+        <h2 className="mb-3 font-semibold">Recent imports</h2>
+        <table className="w-full text-sm">
+          <thead className="text-left text-zinc-500">
+            <tr><th className="py-2">File</th><th>Bank</th><th>Period</th><th className="text-right">Rows</th><th>Balance check</th></tr>
+          </thead>
+          <tbody>
+            {recent.map(({ s, bank }) => (
+              <tr key={s.id} className="border-t border-zinc-200 dark:border-zinc-800">
+                <td className="py-2">{s.fileName}</td>
+                <td>{bank}</td>
+                <td>{s.periodStart} to {s.periodEnd}</td>
+                <td className="text-right tabular-nums">{s.rowsImported} new, {s.rowsDuplicate} dup</td>
+                <td className={s.balanceCheck === "mismatch" ? "text-red-600" : ""}>{s.balanceCheck}{s.balanceNote ? `: ${s.balanceNote}` : ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
     </div>
   );
 }
