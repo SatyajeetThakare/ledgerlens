@@ -5,7 +5,8 @@ import { FEATURE_STATUSES, type Feature, type FeatureStatus, type Phase, type Ro
  * /api/features all read from here.
  *
  * When you start a feature: set status "brewing" and list its tasks. When it merges: set "shipped", add
- * shippedOn, and add a `### <date> · <id>` entry to docs/FEATURE_LOG.md (tests/features.test.ts checks this).
+ * shippedOn, and add a `### <date> · <id>` entry to docs/FEATURE_LOG.md (tests/architecture.test.ts checks this).
+ * Brainstormed ideas go in with status "idea" so they are never lost; they show on the /status specials board.
  */
 export const PHASES: Phase[] = [
   { id: 1, name: "Import", goal: "A full year imports with balances matching" },
@@ -61,6 +62,15 @@ export const FEATURES: Feature[] = [
     shippedOn: "2026-12-09",
   },
   {
+    id: "status-cafe",
+    phase: 1,
+    name: "Status café",
+    summary: "Project status as a coffee house, read live from docs/PROJECT_STATUS.md.",
+    status: "shipped",
+    href: "/status",
+    shippedOn: "2026-12-09",
+  },
+  {
     id: "pdf-import",
     phase: 1,
     name: "PDF statement import",
@@ -94,10 +104,12 @@ export const FEATURES: Feature[] = [
 export function getRoadmap(): Roadmap {
   const counts = Object.fromEntries(FEATURE_STATUSES.map((s) => [s, 0])) as Record<FeatureStatus, number>;
   for (const f of FEATURES) counts[f.status]++;
+  const total = FEATURES.length - counts.idea;
   return {
     phases: PHASES,
     features: FEATURES,
     counts,
-    percentShipped: Math.round((counts.shipped / FEATURES.length) * 100),
+    total,
+    percentShipped: Math.round((counts.shipped / total) * 100),
   };
 }

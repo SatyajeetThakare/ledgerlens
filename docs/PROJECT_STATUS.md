@@ -1,8 +1,9 @@
 # LedgerLens project status
 
-As of 2026-12-09: Phase 1 (Import) is 5 of 6 features done. CSV import, transaction browsing, the overview and
-the feature brewery work. PDF import is next and not started. Phases 2 to 4 are not started. Overall, 5 of 22
-planned features (23%) are shipped. The live view is the **Features** page (`/features`) in the app.
+As of 2026-12-09: Phase 1 (Import) is 6 of 7 features done. CSV import, transaction browsing, the overview, the
+feature brewery and the status café work. PDF import is next and not started. Phases 2 to 4 are not started.
+Overall, 6 of 23 planned features (26%) are shipped. This doc is shown live as the **Status** page (`/status`) in
+the app; the **Features** page (`/features`) shows the same features by phase.
 
 ## What we set out to build
 
@@ -23,7 +24,7 @@ insight text and turning questions into read-only SQL. No data leaves the machin
 
 | Phase | Done when | Shipped | State |
 | --- | --- | --- | --- |
-| 1. Import | A full year imports with balances matching | 5 of 6 | CSV done; PDF next |
+| 1. Import | A full year imports with balances matching | 6 of 7 | CSV done; PDF next |
 | 2. Categorize | Under 5% of rows need manual review | 0 of 5 | Not started |
 | 3. Analyze | Every analysis has a page and a test | 0 of 7 | Not started |
 | 4. Ask | 20 test questions return the right numbers | 0 of 4 | Not started |
@@ -37,6 +38,7 @@ insight text and turning questions into read-only SQL. No data leaves the machin
 | Transactions | Browse and filter by account, date, direction and text, with totals. |
 | Overview | Totals, period covered, recent imports, and a roadmap strip. |
 | Feature brewery | Animated roadmap: shipped features dock into the product, brewing ones show progress. |
+| Status café | This doc as a coffee house: served cups, the brewing machine, order tickets, pantry and an ideas board. |
 
 Not yet: PDF statements (rejected with a clear message), categorization (the schema has the columns and 27 seed
 categories, but nothing fills them), analysis pages, and Ask.
@@ -47,7 +49,7 @@ One Next.js app split into `backend/` (data and logic), `frontend/` (UI) and `sh
 thin routing shell. ESLint and tests enforce the split. Details, tools and guardrails:
 [ARCHITECTURE.md](./ARCHITECTURE.md). Change history by feature: [FEATURE_LOG.md](./FEATURE_LOG.md).
 
-Health on 2026-12-09: typecheck, lint and 36 tests pass.
+Health on 2026-12-09: typecheck, lint and 44 tests pass.
 
 ## Next steps
 
@@ -58,5 +60,7 @@ Health on 2026-12-09: typecheck, lint and 36 tests pass.
 
 ## Keeping this current
 
-Update this file when a phase or capability changes. Feature states live in `backend/features/registry.ts`; the
-brewery page and the counts above come from there.
+Update this file whenever a feature starts, ships or is brainstormed. Feature states live in
+`backend/features/registry.ts`. Tests fail if the phase table or the shipped count in the opening paragraph
+disagree with the registry. The `/status` page re-reads this file on every visit, so any section added here shows
+up there as a chalkboard.

@@ -12,6 +12,7 @@ const NAV = [
   { href: "/import", label: "Import" },
   { href: "/transactions", label: "Transactions" },
   { href: "/features", label: "Features" },
+  { href: "/status", label: "Status" },
 ];
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

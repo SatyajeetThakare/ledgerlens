@@ -18,11 +18,12 @@ Design rationale and algorithms: [Architecture & Build Plan](https://claude.ai/c
  └──────────────┬─────────────────────────────────────────┬───────────────┘
                 ▼                                         ▼
    backend/  (server only)                   frontend/  (UI only)
-   db/        schema, client, seed           components/  views, forms, brewery
+   db/        schema, client, seed           components/  views, forms, brewery, café
    parsers/   CSV, columns, money, dates     ui.ts        shared class strings
    import/    import service, balances
    queries/   read models for pages/APIs
    features/  feature roadmap registry
+   status/    reads docs/PROJECT_STATUS.md
                 ▲                                         ▲
                 └──────────────── shared/ ────────────────┘
                      pure types + helpers (formatMoney, Feature types)
@@ -70,6 +71,9 @@ Enforced automatically:
   to Drizzle directly.
 - **Feature log.** `tests/architecture.test.ts` fails if a shipped or brewing feature in
   `backend/features/registry.ts` has no entry in [FEATURE_LOG.md](./FEATURE_LOG.md).
+- **Status doc in sync.** `tests/statusDoc.test.ts` fails if the phase table or headline count in
+  [PROJECT_STATUS.md](./PROJECT_STATUS.md) disagrees with the registry, or if a tracker page
+  (`/features`, `/status`) or doc file is deleted.
 - **Checks before merge:** `npm run typecheck && npm run lint && npm test`.
 
 Rules everyone follows:
@@ -88,11 +92,25 @@ Rules everyone follows:
 9. **Dependencies** need approval. Prefer what is already installed.
 10. **Tests with behaviour.** New backend logic comes with a Vitest test; fixtures are anonymized.
 
+## Tracker pages
+
+| Page | Source | Shows |
+| --- | --- | --- |
+| `/features` (Feature brewery) | `backend/features/registry.ts` | Features by phase as pipes feeding the product |
+| `/status` (Status café) | `docs/PROJECT_STATUS.md` + the registry | The status doc as chalkboards; features as cups being served, brewed, ordered, stored or pitched as specials |
+| Overview strip | the registry | Shipped count, what is brewing, what is next |
+
+Feature statuses: `shipped` (served) · `brewing` (in progress, with tasks) · `next` (order ticket) · `planned`
+(pantry) · `idea` (specials board; brainstormed, excluded from progress).
+
 ## Per-feature workflow
 
 1. Branch: `git checkout main && git pull && git checkout -b feature/<topic>`.
-2. In `backend/features/registry.ts`, set the feature to `brewing` and list its tasks. The brewery page shows it.
+2. In `backend/features/registry.ts`, set the feature to `brewing` and list its tasks. The brewery and café show it.
 3. Build: backend logic and tests first, then the route or page, then the frontend component.
 4. Tick tasks as they land. When done: set `shipped` and `shippedOn`, and add a FEATURE_LOG entry.
-5. Update [PROJECT_STATUS.md](./PROJECT_STATUS.md) if a capability changed.
+5. Update [PROJECT_STATUS.md](./PROJECT_STATUS.md): the headline count, phase table and capabilities.
 6. Run the checks, push the branch, merge with `--no-ff` into `main`, push `main`.
+
+Brainstorming: any idea worth keeping goes into the registry as `idea` (with a phase and one-line summary) and
+appears on the café's specials board. Promote it to `planned` when it joins the build plan.
