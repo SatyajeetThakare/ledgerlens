@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { getDb } from "@/lib/db/client";
-import { importStatement, ImportError } from "@/lib/import/importStatement";
+import { getDb } from "@/backend/db/client";
+import { importStatement, ImportError } from "@/backend/import/importStatement";
 
 export const runtime = "nodejs";
 

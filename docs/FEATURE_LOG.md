@@ -1,0 +1,102 @@
+# LedgerLens feature log
+
+One entry per feature or meaningful feature change, newest first. Each entry says why the change was made, what
+changed, and which files it touched. Git history has the line-by-line detail; this log is the readable summary.
+
+Every entry heading carries the feature id from `backend/features/registry.ts` in backticks. A test fails if a
+shipped or brewing feature has no entry.
+
+Template:
+
+```markdown
+### YYYY-MM-DD · `feature-id` · Feature name
+Branch: `feature/<topic>` · Status: shipped | brewing
+
+Why: one or two sentences.
+
+Changes:
+- What a user or developer can now do.
+
+Files:
+- `path/to/file.ts`: what changed there.
+```
+
+---
+
+### 2026-12-09 · `feature-brewery` · Feature brewery, backend/frontend split, project docs
+Branch: `feature/structure-docs-brewery` · Status: shipped
+
+Why: to see at a glance what is shipped, brewing and next; to keep UI and server code apart as the app grows; and
+to keep a written record of architecture, guardrails and progress.
+
+Changes:
+- New **Features** page (`/features`). Each phase is a pipe whose fill level shows its shipped share. Shipped
+  features dock into the "live product" core one after another. Brewing features bubble and show task progress.
+  Features that shipped since your last visit are announced and glow. Reduced-motion settings turn the animation off.
+- The overview shows a compact brewery strip linking to `/features`. It replaces an earlier hardcoded pipeline,
+  so the roadmap now has one source.
+- `GET /api/features` returns the roadmap as JSON.
+- Code is split into `backend/` (was `lib/`), `frontend/` and `shared/`. Pages and API routes in `app/` are now
+  thin. Page-level SQL moved into `backend/queries/overview.ts` and `backend/queries/accounts.ts`.
+- `formatMoney` moved to `shared/money.ts` so UI code no longer imports a backend parser.
+- ESLint rules block cross-layer runtime imports. `tests/architecture.test.ts` checks the registry, the boundaries
+  and this log.
+- Added `docs/ARCHITECTURE.md`, `docs/PROJECT_STATUS.md` and this log. Updated `CLAUDE.md` and `README.md`.
+
+Files:
+- `backend/features/registry.ts` (new): phases and all 22 planned features with status.
+- `shared/features.ts`, `shared/money.ts` (new): roadmap types, `featureProgress`, `formatMoney`.
+- `frontend/components/FeatureBrewery.tsx`, `FeatureBrewery.module.css` (new): the animated dashboard.
+- `frontend/components/BrewerySummary.tsx`, `OverviewView.tsx`, `TransactionsView.tsx` (new), `ImportForm.tsx`
+  (moved from `app/import/page.tsx`), `frontend/ui.ts` (new).
+- `app/page.tsx`, `app/import/page.tsx`, `app/transactions/page.tsx`, `app/api/accounts/route.ts`: now thin.
+- `app/features/page.tsx`, `app/api/features/route.ts` (new); `app/layout.tsx`: Features nav link.
+- `backend/queries/overview.ts`, `backend/queries/accounts.ts` (new); `backend/parsers/money.ts`: `formatMoney` removed.
+- `eslint.config.mjs`, `drizzle.config.ts`, `tests/*.ts`: new paths and rules.
+
+### 2026-12-06 · `overview` · Overview
+Branch: Phase 1 commit · Status: shipped
+
+Changes:
+- Transaction count, period covered, money in and out, and the last 10 imports with their balance check.
+
+Files:
+- `app/page.tsx` (now `frontend/components/OverviewView.tsx` + `backend/queries/overview.ts`).
+
+### 2026-12-06 · `transaction-explorer` · Transaction explorer
+Branch: Phase 1 commit · Status: shipped
+
+Changes:
+- Paginated list filtered by account, date range, direction and description, with in and out totals.
+- `GET /api/transactions` with zod-validated filters.
+
+Files:
+- `backend/queries/transactions.ts`, `app/transactions/page.tsx`, `app/api/transactions/route.ts`.
+
+### 2026-12-06 · `csv-import` · CSV statement import
+Branch: Phase 1 commit · Status: shipped
+
+Changes:
+- Accounts: create and list savings, current and credit-card accounts.
+- Multi-file CSV import. Finds the header row and maps HDFC, ICICI, SBI, Axis, Kotak and card `Amount` + `Dr/Cr`
+  layouts.
+- Indian amounts to integer paise. `DD/MM/YY`, `01-Apr-2025` and ISO dates, with day/month order detection.
+- Running-balance reconciliation in either file order. Mismatches are flagged.
+- Same file rejected by hash. Overlapping statements add only new rows. Identical same-day rows are kept apart
+  by an occurrence counter.
+- Narration cleanup (`UPI-SWIGGY-...` → `SWIGGY`) and transaction type tags.
+
+Files:
+- `backend/parsers/*`, `backend/import/*`, `app/api/import/route.ts`, `app/api/accounts/route.ts`,
+  `frontend/components/ImportForm.tsx`, `fixtures/*`, `tests/parsers.test.ts`, `tests/import.test.ts`.
+
+### 2026-12-06 · `foundation` · Project foundation
+Branch: Phase 1 commit · Status: shipped
+
+Changes:
+- Next.js 15, TypeScript strict, Tailwind, Vitest, ESLint.
+- SQLite schema for accounts, statements, transactions, merchants and categories. The first migration is applied
+  on startup, and 27 starter categories are seeded.
+
+Files:
+- `backend/db/schema.ts`, `backend/db/client.ts`, `backend/db/seed.ts`, `drizzle/0000_init.sql`, config files.

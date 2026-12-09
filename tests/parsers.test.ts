@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { parseMoney } from "@/lib/parsers/money";
-import { detectDateOrder, parseDate } from "@/lib/parsers/dates";
-import { cleanDescription, detectTxnType } from "@/lib/parsers/normalize";
-import { mapColumns } from "@/lib/parsers/columns";
+import { parseMoney } from "@/backend/parsers/money";
+import { detectDateOrder, parseDate } from "@/backend/parsers/dates";
+import { cleanDescription, detectTxnType } from "@/backend/parsers/normalize";
+import { mapColumns } from "@/backend/parsers/columns";
 
 describe("parseMoney", () => {
   it.each([

@@ -30,12 +30,3 @@ export function parseMoney(input: string | number | null | undefined): number | 
   const extra = frac.length > 2 && Number(frac[2]) >= 5 ? 1 : 0;
   return sign * (minor + extra);
 }
-
-/** Formats minor units for display, e.g. -123456 → "-₹1,234.56". */
-export function formatMoney(minor: number, currency = "INR"): string {
-  return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 2,
-  }).format(minor / 100);
-}
