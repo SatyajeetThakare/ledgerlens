@@ -19,6 +19,12 @@ zod, papaparse, Ollama via the `ollama` package, Vitest. Ask before adding other
 - Schema change → edit `lib/db/schema.ts`, run `npm run db:generate`, commit the migration.
 - Before finishing: `npm run typecheck && npm run lint && npm test`.
 
+## Git workflow
+- Never commit directly to `main`.
+- For every change: `git checkout main && git pull`, then `git checkout -b feature/<topic>`, commit there,
+  `git push -u origin feature/<topic>`, then `git checkout main && git merge --no-ff feature/<topic> && git push origin main`.
+- Run the checks above before merging.
+
 ## Build plan
 1. Import and store (CSV done; PDF next)
 2. Categorize: merchant resolution, seed rules, Ollama batch categorization, review queue, learning
