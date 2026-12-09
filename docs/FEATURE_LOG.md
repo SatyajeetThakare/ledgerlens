@@ -23,6 +23,35 @@ Files:
 
 ---
 
+### 2026-12-09 · `status-cafe` · Status café
+Branch: `feature/status-cafe` · Status: shipped
+
+Why: a playful, animated view of project status, built from `docs/PROJECT_STATUS.md` so the doc and the page
+never drift. Also a place for brainstormed ideas so they are tracked, not lost.
+
+Changes:
+- New **Status** page (`/status`), laid out as a coffee house:
+  - The sign flickers on. A coffee pot fills to the shipped share of the plan.
+  - The espresso machine shows brewing features as cups filling to their task progress, with drips and steam.
+  - The order rail shows "next" features as swinging tickets.
+  - The pickup counter shows shipped features as served cups sliding in.
+  - The pantry holds planned features by phase, and the specials board holds brainstormed ideas.
+- Every section of `PROJECT_STATUS.md` is rendered below as a chalkboard. The phase table becomes cups filled to
+  each phase's progress. The file is re-read on every visit, so edits show without a rebuild.
+- New feature status `idea` for brainstormed features. Ideas are excluded from progress percentages.
+- Tracker tests: the status doc's phase table and headline count must match the registry, and the tracker pages
+  and docs must exist.
+- `CLAUDE.md` now has tracker rules: every start, ship or brainstorm updates the registry and the docs.
+
+Files:
+- `backend/status/projectStatus.ts` (new): reads and parses the status doc; `phaseProgressFromDoc`.
+- `shared/statusDoc.ts` (new): parsed doc types. `shared/features.ts`: `idea` status, `Roadmap.total`.
+- `frontend/components/StatusCafe.tsx`, `StatusCafe.module.css`, `InlineMd.tsx` (new).
+- `app/status/page.tsx` (new); `app/layout.tsx`: Status nav link.
+- `backend/features/registry.ts`: `status-cafe` entry, plan totals exclude ideas.
+- `frontend/components/FeatureBrewery.tsx`, `BrewerySummary.tsx`: idea status, plan totals, link to the café.
+- `tests/statusDoc.test.ts` (new); `docs/*`, `CLAUDE.md`.
+
 ### 2026-12-09 · `feature-brewery` · Feature brewery, backend/frontend split, project docs
 Branch: `feature/structure-docs-brewery` · Status: shipped
 

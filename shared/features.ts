@@ -5,8 +5,9 @@
  * brewing  – actively being built on a feature branch
  * next     – the next thing to start; nothing written yet
  * planned  – on the build plan, not started
+ * idea     – brainstormed, not yet on the build plan; excluded from progress numbers
  */
-export const FEATURE_STATUSES = ["shipped", "brewing", "next", "planned"] as const;
+export const FEATURE_STATUSES = ["shipped", "brewing", "next", "planned", "idea"] as const;
 export type FeatureStatus = (typeof FEATURE_STATUSES)[number];
 
 export interface Phase {
@@ -39,7 +40,9 @@ export interface Roadmap {
   phases: Phase[];
   features: Feature[];
   counts: Record<FeatureStatus, number>;
-  /** Shipped share of all features, 0–100. */
+  /** Features on the build plan (everything except ideas). */
+  total: number;
+  /** Shipped share of the build plan, 0–100. */
   percentShipped: number;
 }
 

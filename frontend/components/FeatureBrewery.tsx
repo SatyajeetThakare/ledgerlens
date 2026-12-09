@@ -12,6 +12,7 @@ const STATUS_LABEL: Record<FeatureStatus, string> = {
   brewing: "Brewing",
   next: "Up next",
   planned: "Planned",
+  idea: "Idea",
 };
 
 const STATUS_CHIP: Record<FeatureStatus, string> = {
@@ -19,6 +20,7 @@ const STATUS_CHIP: Record<FeatureStatus, string> = {
   brewing: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
   next: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
   planned: "bg-zinc-500/15 text-zinc-600 dark:text-zinc-400",
+  idea: "bg-violet-500/15 text-violet-700 dark:text-violet-300",
 };
 
 const CARD: Record<FeatureStatus, string> = {
@@ -26,6 +28,7 @@ const CARD: Record<FeatureStatus, string> = {
   brewing: "border-amber-500/60 bg-amber-50/60 dark:bg-amber-950/20",
   next: "border-dashed border-sky-500/50 bg-white dark:bg-zinc-900",
   planned: "border-zinc-200 bg-white/60 opacity-70 dark:border-zinc-800 dark:bg-zinc-900/60",
+  idea: "border-dashed border-violet-400/50 bg-white/60 dark:bg-zinc-900/60",
 };
 
 /**
@@ -34,7 +37,7 @@ const CARD: Record<FeatureStatus, string> = {
  * localStorage) are announced and glow.
  */
 export function FeatureBrewery({ roadmap }: { roadmap: Roadmap }) {
-  const { phases, features, counts, percentShipped } = roadmap;
+  const { phases, features, counts, total, percentShipped } = roadmap;
   const shipped = features.filter((f) => f.status === "shipped");
   const justShipped = useJustShipped(features);
 
@@ -67,7 +70,7 @@ export function FeatureBrewery({ roadmap }: { roadmap: Roadmap }) {
           <div className="min-w-0 flex-1">
             <h2 className="font-semibold">LedgerLens, live product</h2>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              {counts.shipped} of {features.length} planned features are in the product.
+              {counts.shipped} of {total} planned features are in the product.
             </p>
             <ul className="mt-3 flex flex-wrap gap-2" aria-label="Shipped features">
               {shipped.map((f, i) => (
@@ -87,7 +90,7 @@ export function FeatureBrewery({ roadmap }: { roadmap: Roadmap }) {
       {/* Phases: pipes feeding the core. */}
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
         {phases.map((phase) => {
-          const items = features.filter((f) => f.phase === phase.id);
+          const items = features.filter((f) => f.phase === phase.id && f.status !== "idea");
           const done = items.filter((f) => f.status === "shipped").length;
           const brewing = items.some((f) => f.status === "brewing");
           const fill = items.length ? Math.round((done / items.length) * 100) : 0;

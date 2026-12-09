@@ -1,0 +1,166 @@
+/* Coffee-house motion for the status café. Colours live in the component. */
+
+.cafe {
+  --crema: #c8a27a;
+}
+
+/* Sign flickers on like a neon tube, then glows softly. */
+.neon {
+  animation:
+    neon-on 1.6s steps(1) both,
+    neon-glow 3s ease-in-out 1.6s infinite alternate;
+}
+
+/* Coffee pours in from the bottom of every cup and the pot. */
+.liquid,
+.liquidBrewing {
+  animation: pour 1.6s cubic-bezier(0.3, 0.7, 0.2, 1) 300ms both;
+}
+
+/* Brewing cups keep topping up a little and settling. */
+.liquidBrewing {
+  animation:
+    pour 1.6s cubic-bezier(0.3, 0.7, 0.2, 1) 300ms both,
+    slosh 2.8s ease-in-out 1.9s infinite;
+}
+
+.wave {
+  animation: wave 2.2s linear infinite;
+}
+
+.steam path {
+  fill: none;
+  stroke: rgb(161 161 170 / 70%);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0;
+  animation: steam 2.6s ease-out calc(var(--s, 0) * 0.6s + 1.2s) infinite;
+}
+
+.bubble {
+  opacity: 0;
+  animation: bubble 2.4s ease-in calc(var(--b) * 0.55s) infinite;
+}
+
+/* Espresso spout and drips over brewing cups. */
+.spout {
+  position: absolute;
+  top: -0.9rem;
+  left: 50%;
+  width: 1.1rem;
+  height: 0.6rem;
+  margin-left: -0.65rem;
+  border-radius: 0.2rem 0.2rem 0.4rem 0.4rem;
+  background: rgb(63 63 70);
+}
+
+.drop {
+  position: absolute;
+  top: 0.55rem;
+  left: 50%;
+  width: 0.28rem;
+  height: 0.45rem;
+  margin-left: -0.14rem;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: #6f4e37;
+  opacity: 0;
+  animation: drip 1.1s ease-in calc(var(--d, 0) * 0.55s) infinite;
+}
+
+/* Order tickets swing on the rail. */
+.rail {
+  border-top: 3px solid rgb(161 161 170 / 60%);
+}
+
+.ticket {
+  transform-origin: top center;
+  animation:
+    ticket-in 500ms ease-out calc(var(--i) * 120ms) both,
+    swing 3.2s ease-in-out calc(var(--i) * 300ms + 500ms) infinite;
+}
+
+/* Served cups slide onto the counter one by one. */
+.counter {
+  border-bottom: 6px solid rgb(120 53 15 / 35%);
+}
+
+.served {
+  animation: slide-in 600ms cubic-bezier(0.2, 0.9, 0.3, 1.2) calc(var(--i) * 160ms + 200ms) both;
+}
+
+.bean {
+  animation: pop 400ms ease-out calc(var(--i) * 50ms + 300ms) both;
+}
+
+.board {
+  animation: board-in 500ms ease-out calc(var(--i) * 90ms) both;
+}
+
+@keyframes neon-on {
+  0%, 20%, 40% { opacity: 0.2; }
+  10%, 30%, 50%, 100% { opacity: 1; }
+}
+
+@keyframes neon-glow {
+  from { text-shadow: 0 0 0 transparent; }
+  to { text-shadow: 0 0 0.6rem rgb(245 158 11 / 55%); }
+}
+
+@keyframes pour {
+  from { transform: translateY(var(--rise)); }
+}
+
+@keyframes slosh {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1px); }
+}
+
+@keyframes wave {
+  to { transform: translateX(-32px); }
+}
+
+@keyframes steam {
+  0% { opacity: 0; transform: translateY(4px); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
+
+@keyframes bubble {
+  0% { opacity: 0; transform: translateY(0); }
+  20% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-40px); }
+}
+
+@keyframes drip {
+  0% { opacity: 0; transform: translateY(0); }
+  15% { opacity: 1; }
+  100% { opacity: 0.6; transform: translateY(1.6rem); }
+}
+
+@keyframes ticket-in {
+  from { opacity: 0; transform: translateY(-0.75rem); }
+}
+
+@keyframes swing {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(1.5deg); }
+}
+
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(-2.5rem); }
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.7); }
+}
+
+@keyframes board-in {
+  from { opacity: 0; transform: translateY(0.75rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cafe,
+  .cafe * {
+    animation: none !important;
+  }
+}

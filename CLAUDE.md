@@ -23,11 +23,15 @@ zod, papaparse, Ollama via the `ollama` package, Vitest. Ask before adding other
 - Schema change → edit `backend/db/schema.ts`, run `npm run db:generate`, commit the migration.
 - Before finishing: `npm run typecheck && npm run lint && npm test`.
 
-## Docs to keep current (every feature)
-- `backend/features/registry.ts`: set the feature `brewing` with tasks when you start, `shipped` + `shippedOn` when
-  it merges. This drives the Features page (`/features`).
+## Tracker duty (every change, every brainstorm)
+You are also the project tracker. Never remove or let these drift: `/features`, `/status`, the overview strip,
+and the three docs below. Tests enforce the sync.
+- `backend/features/registry.ts`: set the feature `brewing` with tasks when you start (first commit on the branch),
+  tick tasks as they land, set `shipped` + `shippedOn` when it merges. New work not on the list gets an entry first.
+  This drives `/features`, `/status` and the overview.
+- Brainstormed ideas the user wants to keep → registry entry with status `idea` (shows on the café specials board).
 - `docs/FEATURE_LOG.md`: add a `### YYYY-MM-DD · `feature-id` · Name` entry (why, changes, files). A test checks it.
-- `docs/PROJECT_STATUS.md`: update when a capability or phase changes.
+- `docs/PROJECT_STATUS.md`: update the headline count, phase table and capabilities. It renders live at `/status`.
 - `docs/ARCHITECTURE.md`: update when a tool, dependency, layer or guardrail changes.
 
 ## Git workflow
