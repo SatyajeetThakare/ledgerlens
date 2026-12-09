@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { openDb, type DB } from "@/lib/db/client";
-import { accounts, transactions } from "@/lib/db/schema";
-import { importStatement, ImportError } from "@/lib/import/importStatement";
+import { openDb, type DB } from "@/backend/db/client";
+import { accounts, transactions } from "@/backend/db/schema";
+import { importStatement, ImportError } from "@/backend/import/importStatement";
 import { asc } from "drizzle-orm";
 
 const fixture = (name: string) => fs.readFileSync(path.join(__dirname, "..", "fixtures", name));

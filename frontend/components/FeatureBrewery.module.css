@@ -1,0 +1,253 @@
+/* Geometry and motion for the feature brewery. Colours come from Tailwind classes in the component. */
+
+.brewery {
+  --emerald: rgb(16 185 129);
+  --amber: rgb(245 158 11);
+  --pipe-x: 0.6rem;
+}
+
+/* Core: shipped features dock in one after another. */
+.core {
+  box-shadow: 0 0 0 0 rgb(16 185 129 / 0%);
+  animation: core-glow 1.6s ease-out 1.2s 1 both;
+}
+
+.chip {
+  animation: dock 650ms cubic-bezier(0.2, 0.9, 0.3, 1.3) var(--delay, 0ms) both;
+}
+
+.chipNew {
+  box-shadow: 0 0 0 0 rgb(16 185 129 / 60%);
+  animation:
+    dock 900ms cubic-bezier(0.2, 0.9, 0.3, 1.3) var(--delay, 0ms) both,
+    new-glow 1.8s ease-out calc(var(--delay, 0ms) + 900ms) 3;
+}
+
+.ring {
+  stroke-dashoffset: var(--target);
+  animation: ring-fill 1.4s cubic-bezier(0.3, 0.7, 0.2, 1) 200ms both;
+}
+
+.announce {
+  animation: slide-down 500ms ease-out both;
+}
+
+/* Phase pipes: liquid level = shipped share of the phase. */
+.phase {
+  position: relative;
+  padding-left: 1.75rem;
+}
+
+.pipe {
+  position: absolute;
+  top: -1.5rem; /* reaches up toward the core */
+  bottom: 0.5rem;
+  left: var(--pipe-x);
+  width: 0.4rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: rgb(161 161 170 / 25%);
+}
+
+.liquid {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--fill);
+  border-radius: inherit;
+  background: linear-gradient(to top, var(--emerald), rgb(52 211 153));
+  animation: pour 1.4s cubic-bezier(0.3, 0.7, 0.2, 1) 300ms both;
+}
+
+.pipeBrewing {
+  background: rgb(245 158 11 / 25%);
+}
+
+.bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 0.3rem;
+  height: 0.3rem;
+  margin-left: -0.15rem;
+  border-radius: 9999px;
+  background: var(--amber);
+  box-shadow: 0 0 0.5rem var(--amber);
+  animation: rise 2.4s linear calc(var(--b) * 0.8s) infinite;
+}
+
+/* Cards and their connector stubs to the pipe. */
+.card {
+  animation: card-in 450ms ease-out var(--delay, 0ms) both;
+}
+
+.stub {
+  position: absolute;
+  top: 1.1rem;
+  left: calc(-1.75rem + var(--pipe-x) + 0.4rem);
+  width: calc(1.75rem - var(--pipe-x) - 0.4rem);
+  height: 2px;
+  transform-origin: left;
+  background: rgb(161 161 170 / 40%);
+}
+
+.shipped .stub {
+  background: var(--emerald);
+  animation: connect 500ms ease-out calc(var(--delay, 0ms) + 700ms) both;
+}
+
+.brewing .stub {
+  background: repeating-linear-gradient(to right, var(--amber) 0 4px, transparent 4px 8px);
+  background-size: 16px 2px;
+  animation: flow 600ms linear infinite;
+}
+
+.next .stub {
+  background: repeating-linear-gradient(to right, rgb(14 165 233 / 70%) 0 2px, transparent 2px 5px);
+}
+
+.planned .stub {
+  opacity: 0.4;
+}
+
+.cardNew {
+  animation:
+    card-in 450ms ease-out var(--delay, 0ms) both,
+    new-glow 1.8s ease-out 900ms 3;
+}
+
+.progress {
+  animation: grow 1.2s ease-out 400ms both;
+  transform-origin: left;
+}
+
+/* Steam over brewing cards. */
+.steam {
+  position: absolute;
+  top: -0.6rem;
+  right: 1rem;
+  display: flex;
+  gap: 0.2rem;
+}
+
+.steam i {
+  display: block;
+  width: 0.25rem;
+  height: 0.6rem;
+  border-radius: 9999px;
+  background: rgb(245 158 11 / 50%);
+  animation: steam 1.8s ease-in-out infinite;
+}
+
+.steam i:nth-child(2) {
+  animation-delay: 0.4s;
+}
+
+.steam i:nth-child(3) {
+  animation-delay: 0.8s;
+}
+
+@keyframes dock {
+  from {
+    opacity: 0;
+    transform: translateY(2.5rem) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes core-glow {
+  40% {
+    box-shadow: 0 0 0 0.4rem rgb(16 185 129 / 20%);
+  }
+  to {
+    box-shadow: 0 0 0 0.9rem rgb(16 185 129 / 0%);
+  }
+}
+
+@keyframes new-glow {
+  from {
+    box-shadow: 0 0 0 0 rgb(16 185 129 / 60%);
+  }
+  to {
+    box-shadow: 0 0 0 0.6rem rgb(16 185 129 / 0%);
+  }
+}
+
+@keyframes ring-fill {
+  from {
+    stroke-dashoffset: var(--c);
+  }
+}
+
+@keyframes pour {
+  from {
+    height: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-30rem);
+    opacity: 0;
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@keyframes connect {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes flow {
+  to {
+    background-position: -16px 0;
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes steam {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(0) scaleY(0.6);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-0.4rem) scaleY(1);
+  }
+}
+
+@keyframes slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brewery *,
+  .brewery {
+    animation: none !important;
+  }
+}

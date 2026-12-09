@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { asc } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
-import { accounts } from "@/lib/db/schema";
+import { getDb } from "@/backend/db/client";
+import { createAccount, listAccounts } from "@/backend/queries/accounts";
 
 export const runtime = "nodejs";
 
 export function GET() {
-  return NextResponse.json(getDb().select().from(accounts).orderBy(asc(accounts.id)).all());
+  return NextResponse.json(listAccounts(getDb()));
 }
 
 const NewAccount = z.object({
@@ -21,6 +20,5 @@ const NewAccount = z.object({
 export async function POST(req: Request) {
   const parsed = NewAccount.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: z.prettifyError(parsed.error) }, { status: 400 });
-  const row = getDb().insert(accounts).values(parsed.data).returning().get();
-  return NextResponse.json(row, { status: 201 });
+  return NextResponse.json(createAccount(getDb(), parsed.data), { status: 201 });
 }

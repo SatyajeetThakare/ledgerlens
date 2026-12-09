@@ -9,15 +9,26 @@ zod, papaparse, Ollama via the `ollama` package, Vitest. Ask before adding other
 
 ## Rules
 - Money is integer minor units (paise). Never floats.
-- Business logic lives in `lib/`, never in components or route handlers. Route handlers validate input with zod.
+- Layers: `backend/` (server logic, DB, parsers, LLM), `frontend/` (React components), `shared/` (pure types and
+  helpers), `app/` (thin routes: pages call backend and render frontend; API handlers validate with zod and call
+  backend). No `"use client"` in `app/`. Frontend imports backend types only. ESLint and `tests/architecture.test.ts`
+  enforce this; see `docs/ARCHITECTURE.md`.
+- Business logic lives in `backend/`, never in components or route handlers.
 - All arithmetic, detection and statistics are deterministic TypeScript. The LLM is used only to
   categorize unmatched transactions, map unknown CSV headers, write short insight text, and turn
   questions into SQL on read-only views.
 - Every LLM call: temperature 0 (0.4 for prose), JSON schema `format`, zod-validated reply, one retry.
 - Transfers between own accounts, card bill payments and investments never count as spend.
 - Imports must stay idempotent (file hash + per-row dedupe hash).
-- Schema change → edit `lib/db/schema.ts`, run `npm run db:generate`, commit the migration.
+- Schema change → edit `backend/db/schema.ts`, run `npm run db:generate`, commit the migration.
 - Before finishing: `npm run typecheck && npm run lint && npm test`.
+
+## Docs to keep current (every feature)
+- `backend/features/registry.ts`: set the feature `brewing` with tasks when you start, `shipped` + `shippedOn` when
+  it merges. This drives the Features page (`/features`).
+- `docs/FEATURE_LOG.md`: add a `### YYYY-MM-DD · `feature-id` · Name` entry (why, changes, files). A test checks it.
+- `docs/PROJECT_STATUS.md`: update when a capability or phase changes.
+- `docs/ARCHITECTURE.md`: update when a tool, dependency, layer or guardrail changes.
 
 ## Git workflow
 - Never commit directly to `main`.

@@ -32,6 +32,13 @@ The database is created at `data/finance.db` on first run, with migrations appli
 
 Not yet: PDF statements, categorization, analysis pages and the Ask chat. See the build plan in `CLAUDE.md`.
 
+## Project documentation
+
+- [Architecture and guardrails](docs/ARCHITECTURE.md): frontend/backend boundaries, tools, technology choices, and engineering rules.
+- [Project status](docs/PROJECT_STATUS.md): intended product, implemented functionality, and remaining work.
+- [Feature log](docs/FEATURE_LOG.md): feature summaries and the code paths changed.
+- **Features** page in the app (`/features`): live roadmap of shipped, brewing and planned features.
+
 ## Scripts
 
 | Command | What it does |
@@ -40,17 +47,21 @@ Not yet: PDF statements, categorization, analysis pages and the Ask chat. See th
 | `npm test` | Unit and import tests (Vitest) |
 | `npm run typecheck` | TypeScript check |
 | `npm run lint` | ESLint |
-| `npm run db:generate` | Create a migration after editing `lib/db/schema.ts` |
+| `npm run db:generate` | Create a migration after editing `backend/db/schema.ts` |
 
 ## Layout
 
 ```
-app/                 pages and API route handlers
-lib/db/              Drizzle schema, client (migrate + seed), seed categories
-lib/parsers/         CSV, column detection, money, dates, narration cleanup
-lib/import/          import service and balance reconciliation
-lib/queries/         read queries used by pages and APIs
+app/                 thin routing shell: pages and API route handlers
+backend/db/          Drizzle schema, client (migrate + seed), seed categories
+backend/parsers/     CSV, column detection, money, dates, narration cleanup
+backend/import/      import service and balance reconciliation
+backend/queries/     read queries used by pages and APIs
+backend/features/    feature roadmap registry (drives /features)
+frontend/components/ React views and forms
+shared/              types and helpers used by both sides
 drizzle/             SQL migrations
+docs/                architecture, project status, feature log
 fixtures/            anonymized sample statements used by tests
-tests/               Vitest tests
+tests/               Vitest tests, including layer-boundary checks
 ```

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getDb } from "@/lib/db/client";
-import { listTransactions, TransactionFilters } from "@/lib/queries/transactions";
+import { getDb } from "@/backend/db/client";
+import { listTransactions, TransactionFilters } from "@/backend/queries/transactions";
 
 export const runtime = "nodejs";
 
