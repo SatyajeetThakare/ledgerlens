@@ -8,6 +8,7 @@ import type { AiPort } from "../ai/client";
 import { aiConfigProblems, isCloudModel, isLocalUrl } from "../ai/config";
 import { listInstalledModels, safeAiPort } from "../ai/probe";
 import type { DB } from "../db/client";
+import { getEgressState, type EgressState } from "../privacy/egress";
 import { accounts, statements } from "../db/schema";
 import { defaultLanProbe, type LanProbe } from "./lanProbe";
 import type { HealthCheck, HealthReport } from "@/shared/health";
@@ -26,6 +27,8 @@ export interface HealthDeps {
   timeoutMs?: number;
   /** Finds network addresses where the app is reachable. Tests pass a stub. */
   lanProbe?: LanProbe;
+  /** Network guard state; defaults to the live one. */
+  egress?: EgressState;
 }
 
 export async function runHealthChecks(deps: HealthDeps = {}): Promise<HealthReport> {
@@ -39,6 +42,21 @@ export async function runHealthChecks(deps: HealthDeps = {}): Promise<HealthRepo
       ? { id: "ai-local-only", area: "privacy", severity: "error", title: "AI settings point off this machine", detail: `${policy.join(" ")} LedgerLens will refuse every AI call until this is fixed.`, fix: "Unset LEDGERLENS_OLLAMA_URL or point it at http://127.0.0.1:11434, and use local model names." }
       : { id: "ai-local-only", area: "privacy", severity: "ok", title: "AI runs only on this machine", detail: "AI calls go to Ollama on localhost through one guarded client. Other hosts and cloud models are blocked." },
   );
+
+  // 1b. Network guard: nothing may connect to a server off this machine.
+  const egress = deps.egress ?? getEgressState();
+  const leaked = egress.events.filter((e) => !e.blocked);
+  const blocked = egress.events.filter((e) => e.blocked);
+  const hosts = (list: typeof egress.events) => [...new Set(list.map((e) => `${e.host} (${e.source})`))].join(", ");
+  if (!egress.installed) {
+    checks.push({ id: "network-guard", area: "privacy", severity: "warning", title: "Network guard is not running", detail: "The server is not blocking connections to other machines.", fix: "Start the app with npm run dev or npm start so instrumentation.ts installs the guard." });
+  } else if (leaked.length) {
+    checks.push({ id: "network-guard", area: "privacy", severity: "error", title: "Something connected to a server off this machine", detail: `${leaked.length} connection(s) went out in monitor mode: ${hosts(leaked)}. Latest from: ${leaked[0].origin}.`, fix: "Find the code named above. Set LEDGERLENS_EGRESS=block (the default) to stop it." });
+  } else if (blocked.length) {
+    checks.push({ id: "network-guard", area: "privacy", severity: "error", title: "Blocked an attempt to reach a cloud server", detail: `${blocked.length} attempt(s) stopped before connecting: ${hosts(blocked)}. Nothing was sent. Latest from: ${blocked[0].origin}.`, fix: "Find what made the request (named above) and remove it. The alert clears when the app restarts." });
+  } else {
+    checks.push({ id: "network-guard", area: "privacy", severity: "ok", title: "No connections to other machines", detail: `The network guard is on (${egress.mode} mode). The server and the browser page may only talk to this machine; any attempt to reach elsewhere is blocked and shown here.` });
+  }
 
   // 2. Cloud AI keys in the environment.
   const keys = CLOUD_AI_KEYS.filter((k) => env[k]);
@@ -126,12 +144,14 @@ export async function runHealthChecks(deps: HealthDeps = {}): Promise<HealthRepo
   return { checks, counts, checkedAt: new Date().toISOString() };
 }
 
-const cache: { at: number; report?: Promise<HealthReport> } = { at: 0 };
+const cache: { at: number; egressCount: number; report?: Promise<HealthReport> } = { at: 0, egressCount: 0 };
 
-/** Health report for page renders, cached for 15 seconds so navigation stays fast. */
+/** Health report for page renders, cached for 15 seconds; refreshed at once when the network guard records something. */
 export function getHealthReport(db: DB): Promise<HealthReport> {
-  if (!cache.report || Date.now() - cache.at > 15_000) {
+  const egressCount = getEgressState().events.length;
+  if (!cache.report || Date.now() - cache.at > 15_000 || egressCount !== cache.egressCount) {
     cache.at = Date.now();
+    cache.egressCount = egressCount;
     cache.report = runHealthChecks({ db });
   }
   return cache.report;

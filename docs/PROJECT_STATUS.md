@@ -1,8 +1,9 @@
 # LedgerLens project status
 
 As of 2026-12-10: Phase 1 (Import) is 6 of 7 features done; PDF import is next. Phase 2 (Categorize) has its
-groundwork in place: a local-only AI gateway to Ollama and privacy and health alerts. No feature sends data to AI
-yet. Phases 3 and 4 are not started. Overall, 8 of 25 planned features (32%) are shipped. This doc is shown live as the **Status** page (`/status`) in
+groundwork in place: a local-only AI gateway to Ollama, privacy and health alerts, and a network guard that blocks
+any connection off this machine. No feature sends data to AI yet. Phases 3 and 4 are not started. Overall, 9 of
+26 planned features (35%) are shipped. This doc is shown live as the **Status** page (`/status`) in
 the app; the **Features** page (`/features`) shows the same features by phase.
 
 ## What we set out to build
@@ -25,7 +26,7 @@ insight text and turning questions into read-only SQL. No data leaves the machin
 | Phase | Done when | Shipped | State |
 | --- | --- | --- | --- |
 | 1. Import | A full year imports with balances matching | 6 of 7 | CSV done; PDF next |
-| 2. Categorize | Under 5% of rows need manual review | 2 of 7 | AI gateway and health checks done |
+| 2. Categorize | Under 5% of rows need manual review | 3 of 8 | AI gateway, health checks, network guard done |
 | 3. Analyze | Every analysis has a page and a test | 0 of 7 | Not started |
 | 4. Ask | 20 test questions return the right numbers | 0 of 4 | Not started |
 
@@ -40,6 +41,7 @@ insight text and turning questions into read-only SQL. No data leaves the machin
 | Feature brewery | Animated roadmap: shipped features dock into the product, brewing ones show progress. |
 | Status café | This doc as a coffee house: served cups, the brewing machine, order tickets, pantry and an ideas board. |
 | Privacy and health | `/health` lists every check; a bar on every page flags anything off: AI host not local, app reachable from the network, cloud AI keys, telemetry, Ollama down or missing models, cloud models, statements that don't reconcile. |
+| Network guard | The server cannot connect anywhere but this machine, and the browser page can only talk to the app. Any attempt is blocked and raises a red alert (bar, Health dot and a live pop-up) naming the host and the code. |
 | Local AI gateway | All AI goes through `backend/ai/` to Ollama on localhost (`qwen3:8b`, `nomic-embed-text`). Other hosts and cloud models are blocked, and every call is logged without its content. |
 
 Not yet: PDF statements (rejected with a clear message), categorization (the schema has the columns and 27 seed
@@ -49,7 +51,8 @@ categories, and the AI gateway is ready, but nothing fills them), analysis pages
 
 Finance data stays on this machine. The app's only AI path is the local gateway, which refuses any host but
 localhost and any Ollama cloud model. Next.js telemetry is off. The web server listens on 127.0.0.1 only, so other
-devices on your Wi-Fi cannot open it. `/health` re-checks all of this on every visit and raises a red bar if anything
+devices on your Wi-Fi cannot open it. A network guard blocks every outgoing connection from the server to another
+machine, and a Content-Security-Policy does the same in the browser; any attempt shows as a red alert at once. `/health` re-checks all of this on every visit and raises a red bar if anything
 changes.
 
 ## Codebase shape
@@ -58,7 +61,8 @@ One Next.js app split into `backend/` (data and logic), `frontend/` (UI) and `sh
 thin routing shell. ESLint and tests enforce the split. Details, tools and guardrails:
 [ARCHITECTURE.md](./ARCHITECTURE.md). Change history by feature: [FEATURE_LOG.md](./FEATURE_LOG.md).
 
-Health on 2026-12-10: typecheck, lint and 60 tests pass; all 8 health checks OK on the dev machine.
+Health on 2026-12-10: typecheck, lint and 67 tests pass (plus 3 live Ollama tests via `npm run test:ai`); all 9
+health checks OK on the dev machine.
 
 ## Next steps
 

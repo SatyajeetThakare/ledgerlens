@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "test:ai": "LEDGERLENS_LIVE_AI=1 vitest run tests/ai.live.test.ts"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

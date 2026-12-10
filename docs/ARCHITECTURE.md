@@ -82,6 +82,13 @@ models (`*-cloud`) are refused because they run on ollama.com.
 
 ## Privacy and health checks
 
+| Layer | Guard | Alert |
+| --- | --- | --- |
+| Server outbound | `backend/privacy/egress.ts` blocks non-local TCP connects (`LEDGERLENS_EGRESS=block` default, `monitor` to observe) | `network-guard` check, live pop-up |
+| Browser outbound | CSP `default-src 'self'`, `connect-src 'self'`, violations reported to `/api/csp-report` | same |
+| AI | `backend/ai/` local-only config and fetch | `ai-local-only`, `ai-calls` |
+| Inbound | `-H 127.0.0.1` on dev and start | `app-exposed` |
+
 `backend/health/checks.ts` runs on every page render (cached 15 s) and in full on `/health`. Failed checks show
 as a bar under the nav (red = privacy error, amber = warning). When anything new could go off radar, add a check
 there, so the app warns about it.
@@ -93,6 +100,10 @@ Enforced automatically:
 - **Local AI only.** ESLint lets only `backend/ai/client.ts` import `ollama`, and `tests/architecture.test.ts`
   checks it. `localOnlyFetch` blocks off-machine AI requests at runtime. The health bar turns red if the AI
   config points off the machine.
+- **Nothing leaves the machine.** `backend/privacy/egress.ts`, installed by `instrumentation.ts`, refuses every
+  outgoing TCP connection to another host, from any code, before it connects. A Content-Security-Policy
+  (`backend/privacy/csp.ts`, set in `next.config.ts`) limits the browser page to this app. Attempts appear as a red
+  alert bar, a live pop-up and the `network-guard` check on `/health`.
 - **Localhost-only web server.** `npm run dev` and `npm start` pass `-H 127.0.0.1` (plain `next dev` listens on
   every interface). `backend/health/lanProbe.ts` tries the app port on each network address; if it answers, the
   `app-exposed` check turns the bar red.
@@ -104,7 +115,7 @@ Enforced automatically:
   `backend/features/registry.ts` has no entry in [FEATURE_LOG.md](./FEATURE_LOG.md).
 - **Status doc in sync.** `tests/statusDoc.test.ts` fails if the phase table or headline count in
   [PROJECT_STATUS.md](./PROJECT_STATUS.md) disagrees with the registry, or if a tracker page
-  (`/features`, `/status`) or doc file is deleted.
+  (`/features`, `/status`, `/health`) or doc file is deleted.
 - **Checks before merge:** `npm run typecheck && npm run lint && npm test`.
 
 Rules everyone follows:
