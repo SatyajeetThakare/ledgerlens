@@ -79,6 +79,20 @@ export const FEATURES: Feature[] = [
   },
 
   // Phase 2: Categorize
+  {
+    id: "local-ai-gateway",
+    phase: 2,
+    name: "Local AI gateway",
+    summary: "One guarded entry point to Ollama on this machine; cloud hosts and cloud models are refused.",
+    status: "brewing",
+    tasks: [
+      { label: "backend/ai: config, guarded client, JSON calls with retry", done: false },
+      { label: "Only backend/ai/client.ts may import ollama (lint + test)", done: false },
+      { label: "Privacy and health checks", done: false },
+      { label: "In-app alert bar and /health page", done: false },
+      { label: "Next.js telemetry off", done: false },
+    ],
+  },
   { id: "merchant-resolution", phase: 2, name: "Merchant resolution", summary: "Alias, fuzzy and embedding match to one canonical merchant.", status: "planned" },
   { id: "seed-rules", phase: 2, name: "Seed rules", summary: "About 150 rules for common Indian merchants and patterns.", status: "planned" },
   { id: "llm-categorization", phase: 2, name: "LLM categorization", summary: "Ollama batches for what rules miss, JSON-schema replies.", status: "planned" },
