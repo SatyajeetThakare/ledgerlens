@@ -11,7 +11,7 @@ Requires Node.js 20+.
 ```bash
 npm install
 cp .env.example .env.local   # optional; defaults work
-npm run dev                  # http://localhost:3000
+npm run dev                  # http://localhost:3000 (this machine only)
 ```
 
 The database is created at `data/finance.db` on first run, with migrations applied and starter categories seeded.

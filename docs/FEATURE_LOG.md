@@ -9,6 +9,24 @@ shipped or brewing feature has no entry.
 Template:
 
 ```markdown
+### 2026-12-10 · `privacy-health` · Keep the web server off the network
+Branch: `feature/lan-lockdown` · Status: shipped
+
+Why: plain `next dev` listens on every network interface, so anyone on the same Wi-Fi could open the app and read
+every transaction through `/transactions` and `/api/accounts`. That was confirmed on the dev machine.
+
+Changes:
+- `npm run dev` and `npm start` listen on 127.0.0.1 only.
+- New `app-exposed` health check (red when failing): it tries the app's port on each of the machine's network
+  addresses and names any that answer.
+
+Files:
+- `package.json`: `-H 127.0.0.1` on `dev` and `start`.
+- `backend/health/lanProbe.ts`: network-address listing and TCP probe (no data sent).
+- `backend/health/checks.ts`: the `app-exposed` check; `lanProbe` is injectable for tests.
+- `tests/lanProbe.test.ts`, `tests/ai.test.ts`: probe against real sockets; check severities.
+- `docs/ARCHITECTURE.md`, `docs/PROJECT_STATUS.md`, `README.md`: guardrail and privacy notes.
+
 ### YYYY-MM-DD · `feature-id` · Feature name
 Branch: `feature/<topic>` · Status: shipped | brewing
 
