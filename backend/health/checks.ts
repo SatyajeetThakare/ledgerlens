@@ -9,6 +9,7 @@ import { aiConfigProblems, isCloudModel, isLocalUrl } from "../ai/config";
 import { listInstalledModels, safeAiPort } from "../ai/probe";
 import type { DB } from "../db/client";
 import { accounts, statements } from "../db/schema";
+import { defaultLanProbe, type LanProbe } from "./lanProbe";
 import type { HealthCheck, HealthReport } from "@/shared/health";
 
 /** Environment variables that would let code reach a cloud AI service. LedgerLens never reads them. */
@@ -23,6 +24,8 @@ export interface HealthDeps {
   /** Null when the AI config itself is unsafe (no port is built). */
   port?: AiPort | null;
   timeoutMs?: number;
+  /** Finds network addresses where the app is reachable. Tests pass a stub. */
+  lanProbe?: LanProbe;
 }
 
 export async function runHealthChecks(deps: HealthDeps = {}): Promise<HealthReport> {
@@ -56,6 +59,18 @@ export async function runHealthChecks(deps: HealthDeps = {}): Promise<HealthRepo
   const daemonHost = env.OLLAMA_HOST;
   if (daemonHost && /^(https?:\/\/)?0\.0\.0\.0/.test(daemonHost)) {
     checks.push({ id: "ollama-exposed", area: "privacy", severity: "warning", title: "Ollama may be listening on your network", detail: `OLLAMA_HOST=${daemonHost} lets other devices on your network use your Ollama.`, fix: "Unset OLLAMA_HOST, or set it to 127.0.0.1." });
+  }
+
+  // 4b. The LedgerLens web server itself reachable from other devices.
+  try {
+    const exposed = await withTimeout((deps.lanProbe ?? defaultLanProbe(env))(), deps.timeoutMs ?? 1500);
+    checks.push(
+      exposed.length
+        ? { id: "app-exposed", area: "privacy", severity: "error", title: "LedgerLens is reachable from your network", detail: `Other devices on your Wi-Fi or LAN can open this app, and your transactions, at ${exposed.join(", ")}.`, fix: "Stop the server and start it with npm run dev or npm start, which listen on 127.0.0.1 only. Don't run next dev directly." }
+        : { id: "app-exposed", area: "privacy", severity: "ok", title: "LedgerLens is reachable only from this machine", detail: "The web server does not answer on any network address, only on localhost." },
+    );
+  } catch (e) {
+    checks.push({ id: "app-exposed", area: "privacy", severity: "warning", title: "Could not check network exposure", detail: `The check failed (${e instanceof Error ? e.message : e}).`, fix: "Start the app with npm run dev or npm start, which listen on 127.0.0.1 only." });
   }
 
   // 5–6. Ollama reachable, models installed, no cloud models pulled.

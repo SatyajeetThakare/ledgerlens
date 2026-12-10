@@ -93,6 +93,9 @@ Enforced automatically:
 - **Local AI only.** ESLint lets only `backend/ai/client.ts` import `ollama`, and `tests/architecture.test.ts`
   checks it. `localOnlyFetch` blocks off-machine AI requests at runtime. The health bar turns red if the AI
   config points off the machine.
+- **Localhost-only web server.** `npm run dev` and `npm start` pass `-H 127.0.0.1` (plain `next dev` listens on
+  every interface). `backend/health/lanProbe.ts` tries the app port on each network address; if it answers, the
+  `app-exposed` check turns the bar red.
 
 - **Layer boundaries.** ESLint `@typescript-eslint/no-restricted-imports` in `eslint.config.mjs` blocks the imports
   listed in the table above. `tests/architecture.test.ts` fails if `app/` contains `"use client"` or a page talks
