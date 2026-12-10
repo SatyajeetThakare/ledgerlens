@@ -18,13 +18,18 @@ zod, papaparse, Ollama via the `ollama` package, Vitest. Ask before adding other
   categorize unmatched transactions, map unknown CSV headers, write short insight text, and turn
   questions into SQL on read-only views.
 - Every LLM call: temperature 0 (0.4 for prose), JSON schema `format`, zod-validated reply, one retry.
+- AI is local only and centralized: call `backend/ai/calls.ts` (`chatJson`, `writeProse`, `embedTexts`); put each
+  task's prompt in its own `backend/ai/tasks/<task>.ts`. Only `backend/ai/client.ts` imports `ollama`. Never add a
+  cloud AI SDK, a non-localhost host or a `-cloud` model.
+- Off radar: when you notice anything that could leak data or silently go wrong, tell the user in chat AND, if it
+  can be detected at runtime, add a check to `backend/health/checks.ts` so the in-app alert bar shows it.
 - Transfers between own accounts, card bill payments and investments never count as spend.
 - Imports must stay idempotent (file hash + per-row dedupe hash).
 - Schema change → edit `backend/db/schema.ts`, run `npm run db:generate`, commit the migration.
 - Before finishing: `npm run typecheck && npm run lint && npm test`.
 
 ## Tracker duty (every change, every brainstorm)
-You are also the project tracker. Never remove or let these drift: `/features`, `/status`, the overview strip,
+You are also the project tracker. Never remove or let these drift: `/features`, `/status`, `/health`, the overview strip,
 and the three docs below. Tests enforce the sync.
 - `backend/features/registry.ts`: set the feature `brewing` with tasks when you start (first commit on the branch),
   tick tasks as they land, set `shipped` + `shippedOn` when it merges. New work not on the list gets an entry first.

@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getDb } from "@/backend/db/client";
+import { getHealthReport } from "@/backend/health/checks";
+import { HealthAlertBar, HealthDot } from "@/frontend/components/HealthAlertBar";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "LedgerLens",
   description: "Local-first bank statement analyzer",
 };
+
+/** Health checks run on every request (cached 15 s), so the alert bar is always current. */
+export const dynamic = "force-dynamic";
 
 const NAV = [
   { href: "/", label: "Overview" },
@@ -15,7 +21,8 @@ const NAV = [
   { href: "/status", label: "Status" },
 ];
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const health = await getHealthReport(getDb());
   return (
     <html lang="en">
       <body className="min-h-screen bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
@@ -27,8 +34,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 {n.label}
               </Link>
             ))}
+            <Link href="/health" className="ml-auto text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">
+              Health<HealthDot report={health} />
+            </Link>
           </nav>
         </header>
+        <HealthAlertBar report={health} />
         <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
       </body>
     </html>

@@ -23,6 +23,41 @@ Files:
 
 ---
 
+### 2026-12-10 · `local-ai-gateway` + `privacy-health` · Local AI gateway, privacy and health alerts
+Branch: `feature/local-ai-gateway` · Status: shipped
+
+Why: AI must run only on this machine, through one place that can be checked. Anything that could quietly send
+data elsewhere, or otherwise go off radar, should be flagged in the app.
+
+Changes:
+- `backend/ai/` is the only AI path, one file per job:
+  - `config.ts`: settings and the local-only policy (loopback hosts, no `-cloud` models).
+  - `client.ts`: the only `ollama` import; every request passes `localOnlyFetch`, which blocks other hosts,
+    including the package's ollama.com web search.
+  - `calls.ts`: what features use. `chatJson` (JSON schema, temperature 0, zod-validated, one retry),
+    `writeProse` (0.4), `embedTexts`.
+  - `audit.ts`: logs task, model, host and time of every call, never content.
+  - `probe.ts`: read-only probes for health checks.
+- `backend/health/checks.ts` holds 8 checks:
+  - Privacy: AI host local, cloud AI keys in the environment, telemetry, Ollama exposed on the network, cloud
+    models installed.
+  - AI: Ollama up, required models present, every recorded call local.
+  - Data: statements whose balances don't reconcile.
+- The alert bar shows under the nav on every page when a check fails (red for errors, amber for warnings). A
+  coloured dot sits on the new **Health** link. `/health` lists all checks with fixes and the AI call log.
+  `GET /api/health` returns the same as JSON.
+- Next.js telemetry is off. `npm run dev|build|start` set `NEXT_TELEMETRY_DISABLED=1`, and
+  `next telemetry disable` was run on the dev machine.
+- Guards: ESLint lets only `backend/ai/client.ts` import `ollama` and keeps feature code off the client. Tests
+  cover the policy, the fetch block, JSON calls with retry, the audit log and the health checks.
+
+Files:
+- `backend/ai/{config,client,calls,audit,probe}.ts`, `backend/health/checks.ts`, `shared/health.ts` (new).
+- `frontend/components/HealthAlertBar.tsx`, `HealthView.tsx`; `app/health/page.tsx`, `app/api/health/route.ts` (new).
+- `app/layout.tsx`: alert bar, Health link, dynamic rendering. `eslint.config.mjs`: AI import rules.
+- `package.json`: telemetry off in scripts. `tests/ai.test.ts` (new); `tests/architecture.test.ts`.
+- `backend/features/registry.ts`, `docs/*`, `CLAUDE.md`.
+
 ### 2026-12-09 · `status-cafe` · Status café
 Branch: `feature/status-cafe` · Status: shipped
 

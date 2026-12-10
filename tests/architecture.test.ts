@@ -44,6 +44,12 @@ describe("layer boundaries", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("lets only backend/ai/client.ts import the ollama package", () => {
+    const code = ["app", "backend", "frontend", "shared"].flatMap(walk).filter((f) => /\.tsx?$/.test(f));
+    const importers = code.filter((f) => /from ["']ollama(\/[^"']*)?["']|require\(["']ollama/.test(read(f)));
+    expect(importers).toEqual([path.join("backend", "ai", "client.ts")]);
+  });
+
   it("keeps database and parsing code out of app/ pages (they call backend/ functions)", () => {
     const pages = walk("app").filter((f) => f.endsWith("page.tsx"));
     const offenders = pages.filter((f) => /from "(drizzle-orm|better-sqlite3)"|@\/backend\/db\/schema/.test(read(f)));
