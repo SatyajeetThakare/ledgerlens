@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getDb } from "@/backend/db/client";
 import { getHealthReport } from "@/backend/health/checks";
+import { EgressWatcher } from "@/frontend/components/EgressWatcher";
 import { HealthAlertBar, HealthDot } from "@/frontend/components/HealthAlertBar";
 import "./globals.css";
 
@@ -41,6 +42,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </header>
         <HealthAlertBar report={health} />
         <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+        <EgressWatcher />
       </body>
     </html>
   );

@@ -9,6 +9,50 @@ shipped or brewing feature has no entry.
 Template:
 
 ```markdown
+### YYYY-MM-DD · `feature-id` · Feature name
+Branch: `feature/<topic>` · Status: shipped | brewing
+
+Why: one or two sentences.
+
+Changes:
+- What a user or developer can now do.
+
+Files:
+- `path/to/file.ts`: what changed there.
+```
+
+---
+
+### 2026-12-10 · `network-guard` · Network guard and live privacy alerts
+Branch: `feature/network-guard` · Status: shipped
+
+Why: the AI gateway only covered AI calls. Any code (a library, a future feature, the browser page) could still
+send data to a cloud server. Now nothing can leave the machine without being blocked and shown as an alert.
+
+Changes:
+- Server: `instrumentation.ts` installs the guard at startup. It wraps `net.Socket.prototype.connect`, the path
+  every outgoing TCP connection in Node takes (fetch, http, https, tls, the ollama client). Connections to
+  anything other than this machine are refused before DNS lookup or connect, and recorded with the calling code.
+  This machine's own network addresses count as local, so the LAN-exposure probe works.
+  `LEDGERLENS_EGRESS=monitor` lets connections through but still alerts. `LEDGERLENS_EGRESS_ALLOW` lists
+  exceptions (none by default).
+- Browser: a Content-Security-Policy on every page lets it load from and send to this app only. The browser
+  reports blocked requests to `/api/csp-report`, and they join the same alert log.
+- Alerts: a `network-guard` health check turns red (alert bar plus red Health dot) on any blocked or leaked
+  attempt and names the host and the code that tried. A live toast (`EgressWatcher`) polls `/api/egress` every
+  5 s and pops up as soon as an attempt happens, without a reload.
+- `npm run test:ai` runs a live smoke test against the local Ollama with made-up text and the guard on. On the dev
+  machine, `qwen3:8b` categorized "NETFLIX.COM" correctly and `nomic-embed-text` returned a vector in about 13 s,
+  with no connection off the machine.
+
+Files:
+- `backend/privacy/egress.ts`, `backend/privacy/csp.ts`, `instrumentation.ts` (new).
+- `app/api/egress/route.ts`, `app/api/csp-report/route.ts`, `frontend/components/EgressWatcher.tsx` (new).
+- `next.config.ts`: security headers. `app/layout.tsx`: live toast. `backend/health/checks.ts`: `network-guard`
+  check; the cache refreshes when the guard records something.
+- `tests/egress.test.ts`, `tests/ai.live.test.ts` (new); `tests/ai.test.ts`. `package.json`: `test:ai`.
+- `backend/features/registry.ts`, `docs/*`, `CLAUDE.md`.
+
 ### 2026-12-10 · `privacy-health` · Keep the web server off the network
 Branch: `feature/lan-lockdown` · Status: shipped
 
@@ -26,20 +70,6 @@ Files:
 - `backend/health/checks.ts`: the `app-exposed` check; `lanProbe` is injectable for tests.
 - `tests/lanProbe.test.ts`, `tests/ai.test.ts`: probe against real sockets; check severities.
 - `docs/ARCHITECTURE.md`, `docs/PROJECT_STATUS.md`, `README.md`: guardrail and privacy notes.
-
-### YYYY-MM-DD · `feature-id` · Feature name
-Branch: `feature/<topic>` · Status: shipped | brewing
-
-Why: one or two sentences.
-
-Changes:
-- What a user or developer can now do.
-
-Files:
-- `path/to/file.ts`: what changed there.
-```
-
----
 
 ### 2026-12-10 · `local-ai-gateway` + `privacy-health` · Local AI gateway, privacy and health alerts
 Branch: `feature/local-ai-gateway` · Status: shipped

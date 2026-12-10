@@ -21,6 +21,9 @@ zod, papaparse, Ollama via the `ollama` package, Vitest. Ask before adding other
 - AI is local only and centralized: call `backend/ai/calls.ts` (`chatJson`, `writeProse`, `embedTexts`); put each
   task's prompt in its own `backend/ai/tasks/<task>.ts`. Only `backend/ai/client.ts` imports `ollama`. Never add a
   cloud AI SDK, a non-localhost host or a `-cloud` model.
+- No outbound network: the server's network guard (`backend/privacy/egress.ts`) and the browser CSP block anything
+  not on this machine. Never add a cloud SDK, remote font, CDN script, analytics or `LEDGERLENS_EGRESS_ALLOW` entry
+  without asking the user. Run `npm run test:ai` after changing `backend/ai/`.
 - Off radar: when you notice anything that could leak data or silently go wrong, tell the user in chat AND, if it
   can be detected at runtime, add a check to `backend/health/checks.ts` so the in-app alert bar shows it.
 - Transfers between own accounts, card bill payments and investments never count as spend.

@@ -9,6 +9,7 @@ import { localOnlyFetch, type AiPort, type ChatParams } from "@/backend/ai/clien
 import { AiPolicyError, aiConfigProblems, isCloudModel, isLocalUrl, loadAiConfig } from "@/backend/ai/config";
 import { runHealthChecks } from "@/backend/health/checks";
 import { openDb } from "@/backend/db/client";
+import type { EgressState } from "@/backend/privacy/egress";
 
 function fakePort(replies: string[], models = ["qwen3:8b", "nomic-embed-text:latest"]) {
   const seen: ChatParams[] = [];
@@ -94,11 +95,22 @@ describe("chatJson", () => {
 
 describe("health checks", () => {
   const safeEnv = { NEXT_TELEMETRY_DISABLED: "1" };
+  const guardOn: EgressState = { installed: true, mode: "block", allow: [], events: [] };
   beforeEach(clearAiCalls);
 
   it("is all clear for a local setup with models installed", async () => {
-    const r = await runHealthChecks({ env: safeEnv, lanProbe: async () => [], port: fakePort([]).port, db: openDb(":memory:") });
+    const r = await runHealthChecks({ env: safeEnv, lanProbe: async () => [], egress: guardOn, port: fakePort([]).port, db: openDb(":memory:") });
     expect(r.checks.filter((c) => c.severity !== "ok")).toEqual([]);
+  });
+
+  it("raises a privacy error when the network guard blocked or let through a cloud connection", async () => {
+    const event = { at: "2026-12-10T00:00:00Z", source: "server" as const, host: "api.openai.com", port: 443, origin: "test" };
+    const blocked = await runHealthChecks({ env: safeEnv, lanProbe: async () => [], port: null, egress: { ...guardOn, events: [{ ...event, blocked: true }] } });
+    expect(blocked.checks.find((c) => c.id === "network-guard")).toMatchObject({ severity: "error", title: "Blocked an attempt to reach a cloud server" });
+    const leaked = await runHealthChecks({ env: safeEnv, lanProbe: async () => [], port: null, egress: { ...guardOn, mode: "monitor", events: [{ ...event, blocked: false }] } });
+    expect(leaked.checks.find((c) => c.id === "network-guard")).toMatchObject({ severity: "error", title: "Something connected to a server off this machine" });
+    const off = await runHealthChecks({ env: safeEnv, lanProbe: async () => [], port: null, egress: { ...guardOn, installed: false } });
+    expect(off.checks.find((c) => c.id === "network-guard")?.severity).toBe("warning");
   });
 
   it("raises an error for a remote AI host and warnings for keys, telemetry, exposure and cloud models", async () => {
