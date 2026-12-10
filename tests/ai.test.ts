@@ -97,13 +97,14 @@ describe("health checks", () => {
   beforeEach(clearAiCalls);
 
   it("is all clear for a local setup with models installed", async () => {
-    const r = await runHealthChecks({ env: safeEnv, port: fakePort([]).port, db: openDb(":memory:") });
+    const r = await runHealthChecks({ env: safeEnv, lanProbe: async () => [], port: fakePort([]).port, db: openDb(":memory:") });
     expect(r.checks.filter((c) => c.severity !== "ok")).toEqual([]);
   });
 
   it("raises an error for a remote AI host and warnings for keys, telemetry, exposure and cloud models", async () => {
     const r = await runHealthChecks({
       env: { LEDGERLENS_OLLAMA_URL: "https://ollama.com", OPENAI_API_KEY: "x", OLLAMA_HOST: "0.0.0.0:11434" },
+      lanProbe: async () => ["192.168.1.20:3000"],
       port: fakePort([], ["qwen3:8b", "nomic-embed-text", "gpt-oss:120b-cloud"]).port,
     });
     const sev = Object.fromEntries(r.checks.map((c) => [c.id, c.severity]));
@@ -113,14 +114,15 @@ describe("health checks", () => {
       telemetry: "warning",
       "ollama-exposed": "warning",
       "ollama-cloud-models": "warning",
+      "app-exposed": "error",
     });
   });
 
   it("warns when Ollama is down or a model is missing", async () => {
     const down: AiPort = { ...fakePort([]).port, listModels: () => Promise.reject(new Error("ECONNREFUSED")) };
-    const r1 = await runHealthChecks({ env: safeEnv, port: down });
+    const r1 = await runHealthChecks({ env: safeEnv, lanProbe: async () => [], port: down });
     expect(r1.checks.find((c) => c.id === "ollama-up")?.severity).toBe("warning");
-    const r2 = await runHealthChecks({ env: safeEnv, port: fakePort([], ["qwen3:8b"]).port });
+    const r2 = await runHealthChecks({ env: safeEnv, lanProbe: async () => [], port: fakePort([], ["qwen3:8b"]).port });
     expect(r2.checks.find((c) => c.id === "ollama-models")).toMatchObject({ severity: "warning", fix: "ollama pull nomic-embed-text" });
   });
 });

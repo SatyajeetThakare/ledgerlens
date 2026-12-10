@@ -39,7 +39,7 @@ insight text and turning questions into read-only SQL. No data leaves the machin
 | Overview | Totals, period covered, recent imports, and a roadmap strip. |
 | Feature brewery | Animated roadmap: shipped features dock into the product, brewing ones show progress. |
 | Status café | This doc as a coffee house: served cups, the brewing machine, order tickets, pantry and an ideas board. |
-| Privacy and health | `/health` lists every check; a bar on every page flags anything off: AI host not local, cloud AI keys, telemetry, Ollama down or missing models, cloud models, statements that don't reconcile. |
+| Privacy and health | `/health` lists every check; a bar on every page flags anything off: AI host not local, app reachable from the network, cloud AI keys, telemetry, Ollama down or missing models, cloud models, statements that don't reconcile. |
 | Local AI gateway | All AI goes through `backend/ai/` to Ollama on localhost (`qwen3:8b`, `nomic-embed-text`). Other hosts and cloud models are blocked, and every call is logged without its content. |
 
 Not yet: PDF statements (rejected with a clear message), categorization (the schema has the columns and 27 seed
@@ -48,8 +48,9 @@ categories, and the AI gateway is ready, but nothing fills them), analysis pages
 ## Privacy
 
 Finance data stays on this machine. The app's only AI path is the local gateway, which refuses any host but
-localhost and any Ollama cloud model. Next.js telemetry is off. `/health` re-checks this on every visit and raises
-a red bar if anything changes.
+localhost and any Ollama cloud model. Next.js telemetry is off. The web server listens on 127.0.0.1 only, so other
+devices on your Wi-Fi cannot open it. `/health` re-checks all of this on every visit and raises a red bar if anything
+changes.
 
 ## Codebase shape
 
@@ -57,7 +58,7 @@ One Next.js app split into `backend/` (data and logic), `frontend/` (UI) and `sh
 thin routing shell. ESLint and tests enforce the split. Details, tools and guardrails:
 [ARCHITECTURE.md](./ARCHITECTURE.md). Change history by feature: [FEATURE_LOG.md](./FEATURE_LOG.md).
 
-Health on 2026-12-10: typecheck, lint and 57 tests pass; all 7 health checks OK on the dev machine.
+Health on 2026-12-10: typecheck, lint and 60 tests pass; all 8 health checks OK on the dev machine.
 
 ## Next steps
 
