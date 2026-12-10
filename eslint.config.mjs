@@ -24,9 +24,28 @@ const eslintConfig = [
     ]),
   },
   {
+    // All AI goes through backend/ai: client.ts alone imports `ollama`; feature code uses backend/ai/calls.ts.
+    files: ["**/*.{ts,tsx,mjs}"],
+    ignores: ["backend/ai/client.ts", "frontend/**", "shared/**", "backend/**"],
+    rules: restrict([
+      { group: ["ollama", "ollama/*"], message: "Only backend/ai/client.ts may import ollama. Use backend/ai/calls.ts." },
+    ]),
+  },
+  {
     files: ["backend/**/*.ts"],
+    ignores: ["backend/ai/**"],
     rules: restrict([
       { group: ["@/frontend/*", "@/app/*", "react", "react-dom", "next", "next/*"], message: "Backend is plain TypeScript: no UI, React or Next.js imports." },
+      { group: ["ollama", "ollama/*"], message: "Only backend/ai/client.ts may import ollama. Use backend/ai/calls.ts." },
+      { group: ["**/ai/client", "@/backend/ai/client"], importNames: ["getAiPort", "localOnlyFetch"], message: "Feature code calls AI through backend/ai/calls.ts, not the client." },
+    ]),
+  },
+  {
+    files: ["backend/ai/**/*.ts"],
+    ignores: ["backend/ai/client.ts"],
+    rules: restrict([
+      { group: ["@/frontend/*", "@/app/*", "react", "react-dom", "next", "next/*"], message: "Backend is plain TypeScript: no UI, React or Next.js imports." },
+      { group: ["ollama", "ollama/*"], message: "Only backend/ai/client.ts may import ollama." },
     ]),
   },
   {

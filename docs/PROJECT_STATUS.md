@@ -1,8 +1,8 @@
 # LedgerLens project status
 
-As of 2026-12-09: Phase 1 (Import) is 6 of 7 features done. CSV import, transaction browsing, the overview, the
-feature brewery and the status café work. PDF import is next and not started. Phases 2 to 4 are not started.
-Overall, 6 of 23 planned features (26%) are shipped. This doc is shown live as the **Status** page (`/status`) in
+As of 2026-12-10: Phase 1 (Import) is 6 of 7 features done; PDF import is next. Phase 2 (Categorize) has its
+groundwork in place: a local-only AI gateway to Ollama and privacy and health alerts. No feature sends data to AI
+yet. Phases 3 and 4 are not started. Overall, 8 of 25 planned features (32%) are shipped. This doc is shown live as the **Status** page (`/status`) in
 the app; the **Features** page (`/features`) shows the same features by phase.
 
 ## What we set out to build
@@ -25,7 +25,7 @@ insight text and turning questions into read-only SQL. No data leaves the machin
 | Phase | Done when | Shipped | State |
 | --- | --- | --- | --- |
 | 1. Import | A full year imports with balances matching | 6 of 7 | CSV done; PDF next |
-| 2. Categorize | Under 5% of rows need manual review | 0 of 5 | Not started |
+| 2. Categorize | Under 5% of rows need manual review | 2 of 7 | AI gateway and health checks done |
 | 3. Analyze | Every analysis has a page and a test | 0 of 7 | Not started |
 | 4. Ask | 20 test questions return the right numbers | 0 of 4 | Not started |
 
@@ -39,9 +39,17 @@ insight text and turning questions into read-only SQL. No data leaves the machin
 | Overview | Totals, period covered, recent imports, and a roadmap strip. |
 | Feature brewery | Animated roadmap: shipped features dock into the product, brewing ones show progress. |
 | Status café | This doc as a coffee house: served cups, the brewing machine, order tickets, pantry and an ideas board. |
+| Privacy and health | `/health` lists every check; a bar on every page flags anything off: AI host not local, cloud AI keys, telemetry, Ollama down or missing models, cloud models, statements that don't reconcile. |
+| Local AI gateway | All AI goes through `backend/ai/` to Ollama on localhost (`qwen3:8b`, `nomic-embed-text`). Other hosts and cloud models are blocked, and every call is logged without its content. |
 
 Not yet: PDF statements (rejected with a clear message), categorization (the schema has the columns and 27 seed
-categories, but nothing fills them), analysis pages, and Ask.
+categories, and the AI gateway is ready, but nothing fills them), analysis pages, and Ask.
+
+## Privacy
+
+Finance data stays on this machine. The app's only AI path is the local gateway, which refuses any host but
+localhost and any Ollama cloud model. Next.js telemetry is off. `/health` re-checks this on every visit and raises
+a red bar if anything changes.
 
 ## Codebase shape
 
@@ -49,14 +57,15 @@ One Next.js app split into `backend/` (data and logic), `frontend/` (UI) and `sh
 thin routing shell. ESLint and tests enforce the split. Details, tools and guardrails:
 [ARCHITECTURE.md](./ARCHITECTURE.md). Change history by feature: [FEATURE_LOG.md](./FEATURE_LOG.md).
 
-Health on 2026-12-09: typecheck, lint and 44 tests pass.
+Health on 2026-12-10: typecheck, lint and 57 tests pass; all 7 health checks OK on the dev machine.
 
 ## Next steps
 
 1. **PDF import:** text PDFs via position-aware extraction. Needs approval to add `pdfjs-dist` (or `unpdf`).
    Before starting, gather one anonymized PDF per bank as a fixture.
-2. **Phase 2, Categorize:** merchant resolution and seed rules first (no LLM), then Ollama batches, the review
-   queue and learning from corrections.
+2. **Phase 2, Categorize:** merchant resolution and seed rules first (no LLM), then Ollama batches through
+   `backend/ai/calls.ts` (first task file: `backend/ai/tasks/categorize.ts`), the review queue and learning from
+   corrections.
 
 ## Keeping this current
 

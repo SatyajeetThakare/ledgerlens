@@ -24,6 +24,8 @@ Design rationale and algorithms: [Architecture & Build Plan](https://claude.ai/c
    queries/   read models for pages/APIs
    features/  feature roadmap registry
    status/    reads docs/PROJECT_STATUS.md
+   ai/        the only AI path (see below)
+   health/    privacy and health checks
                 ▲                                         ▲
                 └──────────────── shared/ ────────────────┘
                      pure types + helpers (formatMoney, Feature types)
@@ -54,7 +56,7 @@ components (forms, the brewery) live in `frontend/` and talk to the backend only
 | Drizzle ORM + Drizzle Kit | Typed SQL query builder + migration generator | Schema in `backend/db/schema.ts`, migrations in `drizzle/` | In use |
 | Papa Parse | CSV parser | Reading bank and card CSV exports | In use |
 | Zod | Runtime schema validation | API input validation; later every LLM JSON reply | In use |
-| Ollama (`ollama` package) | Local LLM runtime and client | Planned: categorization, header mapping, insight text, text-to-SQL | Installed, not used yet |
+| Ollama (`ollama` package) | Local LLM runtime and client | Categorization, header mapping, insight text, text-to-SQL (Phase 2+), via `backend/ai/` only, localhost only | Gateway ready; no feature calls it yet |
 | Vitest | Test runner | Parser, import and architecture tests | In use |
 | ESLint | Linter | Code quality and layer boundaries | In use |
 | Git + GitHub | Version control | Feature-branch workflow (see CLAUDE.md) | In use |
@@ -62,9 +64,35 @@ components (forms, the brewery) live in `frontend/` and talk to the backend only
 Planned by the design doc, not installed yet (each needs approval before adding): pdfjs-dist (PDF import),
 sqlite-vec (embeddings), Recharts (charts), Playwright (end-to-end test).
 
+## Local AI layer
+
+All AI lives in `backend/ai/`, one file per job. Nothing else may import `ollama`.
+
+| File | Job |
+| --- | --- |
+| `config.ts` | Settings (`LEDGERLENS_OLLAMA_URL`, `LEDGERLENS_CHAT_MODEL`, `LEDGERLENS_EMBED_MODEL`) and the local-only policy |
+| `client.ts` | The only `ollama` import. `localOnlyFetch` blocks any request not to localhost |
+| `calls.ts` | The API features use: `chatJson`, `writeProse`, `embedTexts`, with the schema, temperature and retry rules |
+| `audit.ts` | In-memory log of every call (task, model, host, time, result), never prompts or replies |
+| `probe.ts` | Read-only probes for health checks |
+| `tasks/*.ts` | One file per AI task (categorize, map headers, insights, text-to-SQL), added with each feature |
+
+Defaults: `qwen3:8b` for chat, `nomic-embed-text` for embeddings, at `http://127.0.0.1:11434`. Ollama "cloud"
+models (`*-cloud`) are refused because they run on ollama.com.
+
+## Privacy and health checks
+
+`backend/health/checks.ts` runs on every page render (cached 15 s) and in full on `/health`. Failed checks show
+as a bar under the nav (red = privacy error, amber = warning). When anything new could go off radar, add a check
+there, so the app warns about it.
+
 ## Guardrails
 
 Enforced automatically:
+
+- **Local AI only.** ESLint lets only `backend/ai/client.ts` import `ollama`, and `tests/architecture.test.ts`
+  checks it. `localOnlyFetch` blocks off-machine AI requests at runtime. The health bar turns red if the AI
+  config points off the machine.
 
 - **Layer boundaries.** ESLint `@typescript-eslint/no-restricted-imports` in `eslint.config.mjs` blocks the imports
   listed in the table above. `tests/architecture.test.ts` fails if `app/` contains `"use client"` or a page talks
@@ -97,6 +125,7 @@ Rules everyone follows:
 | Page | Source | Shows |
 | --- | --- | --- |
 | `/features` (Feature brewery) | `backend/features/registry.ts` | Features by phase as pipes feeding the product |
+| `/health` (Privacy and health) | `backend/health/checks.ts` | Every check with fixes, plus the AI call log; failures also show as a bar on every page |
 | `/status` (Status café) | `docs/PROJECT_STATUS.md` + the registry | The status doc as chalkboards; features as cups being served, brewed, ordered, stored or pitched as specials |
 | Overview strip | the registry | Shipped count, what is brewing, what is next |
 

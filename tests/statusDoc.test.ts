@@ -62,7 +62,7 @@ describe("docs/PROJECT_STATUS.md stays in sync with the registry", () => {
 });
 
 describe("tracker pages are kept", () => {
-  it.each(["app/features/page.tsx", "app/status/page.tsx", "docs/PROJECT_STATUS.md", "docs/FEATURE_LOG.md", "docs/ARCHITECTURE.md"])(
+  it.each(["app/features/page.tsx", "app/status/page.tsx", "app/health/page.tsx", "docs/PROJECT_STATUS.md", "docs/FEATURE_LOG.md", "docs/ARCHITECTURE.md"])(
     "%s exists",
     (rel) => expect(fs.existsSync(path.join(root, rel))).toBe(true),
   );

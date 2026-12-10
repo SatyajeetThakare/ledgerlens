@@ -79,6 +79,24 @@ export const FEATURES: Feature[] = [
   },
 
   // Phase 2: Categorize
+  {
+    id: "local-ai-gateway",
+    phase: 2,
+    name: "Local AI gateway",
+    summary: "One guarded entry point to Ollama on this machine; cloud hosts and cloud models are refused.",
+    status: "shipped",
+    href: "/health",
+    shippedOn: "2026-12-10",
+  },
+  {
+    id: "privacy-health",
+    phase: 2,
+    name: "Privacy and health alerts",
+    summary: "Checks for anything off radar (AI host, cloud keys, telemetry, Ollama, data) with an in-app alert bar.",
+    status: "shipped",
+    href: "/health",
+    shippedOn: "2026-12-10",
+  },
   { id: "merchant-resolution", phase: 2, name: "Merchant resolution", summary: "Alias, fuzzy and embedding match to one canonical merchant.", status: "planned" },
   { id: "seed-rules", phase: 2, name: "Seed rules", summary: "About 150 rules for common Indian merchants and patterns.", status: "planned" },
   { id: "llm-categorization", phase: 2, name: "LLM categorization", summary: "Ollama batches for what rules miss, JSON-schema replies.", status: "planned" },

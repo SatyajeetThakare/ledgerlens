@@ -1,0 +1,127 @@
+/**
+ * Privacy and health checks behind the in-app alert bar and /health. Each check says what is off and how to fix
+ * it. Add a check here whenever something could quietly go off radar (see CLAUDE.md).
+ */
+import { eq } from "drizzle-orm";
+import { recentAiCalls } from "../ai/audit";
+import type { AiPort } from "../ai/client";
+import { aiConfigProblems, isCloudModel, isLocalUrl } from "../ai/config";
+import { listInstalledModels, safeAiPort } from "../ai/probe";
+import type { DB } from "../db/client";
+import { accounts, statements } from "../db/schema";
+import type { HealthCheck, HealthReport } from "@/shared/health";
+
+/** Environment variables that would let code reach a cloud AI service. LedgerLens never reads them. */
+const CLOUD_AI_KEYS = [
+  "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY",
+  "MISTRAL_API_KEY", "GROQ_API_KEY", "COHERE_API_KEY", "OLLAMA_API_KEY", "AZURE_OPENAI_API_KEY", "HF_TOKEN",
+];
+
+export interface HealthDeps {
+  env?: Record<string, string | undefined>;
+  db?: DB;
+  /** Null when the AI config itself is unsafe (no port is built). */
+  port?: AiPort | null;
+  timeoutMs?: number;
+}
+
+export async function runHealthChecks(deps: HealthDeps = {}): Promise<HealthReport> {
+  const env = deps.env ?? process.env;
+  const checks: HealthCheck[] = [];
+
+  // 1. AI stays on this machine.
+  const policy = aiConfigProblems(env);
+  checks.push(
+    policy.length
+      ? { id: "ai-local-only", area: "privacy", severity: "error", title: "AI settings point off this machine", detail: `${policy.join(" ")} LedgerLens will refuse every AI call until this is fixed.`, fix: "Unset LEDGERLENS_OLLAMA_URL or point it at http://127.0.0.1:11434, and use local model names." }
+      : { id: "ai-local-only", area: "privacy", severity: "ok", title: "AI runs only on this machine", detail: "AI calls go to Ollama on localhost through one guarded client. Other hosts and cloud models are blocked." },
+  );
+
+  // 2. Cloud AI keys in the environment.
+  const keys = CLOUD_AI_KEYS.filter((k) => env[k]);
+  checks.push(
+    keys.length
+      ? { id: "cloud-ai-keys", area: "privacy", severity: "warning", title: "Cloud AI keys are visible to the app", detail: `${keys.join(", ")} ${keys.length === 1 ? "is" : "are"} set in the environment the app runs in. LedgerLens never uses ${keys.length === 1 ? "it" : "them"}, but nothing should need ${keys.length === 1 ? "it" : "them"} here.`, fix: "Start the app from a shell without these variables, or unset them for this project." }
+      : { id: "cloud-ai-keys", area: "privacy", severity: "ok", title: "No cloud AI keys in the app's environment", detail: "No OpenAI, Anthropic, Gemini or similar keys are visible to the app." },
+  );
+
+  // 3. Next.js usage telemetry.
+  checks.push(
+    env.NEXT_TELEMETRY_DISABLED === "1"
+      ? { id: "telemetry", area: "privacy", severity: "ok", title: "Next.js telemetry is off", detail: "The framework sends no usage statistics." }
+      : { id: "telemetry", area: "privacy", severity: "warning", title: "Next.js telemetry may be on", detail: "Next.js can send anonymous build and usage statistics (no finance data).", fix: "Start the app with npm run dev or npm start (they set NEXT_TELEMETRY_DISABLED=1), and run npx next telemetry disable once." },
+  );
+
+  // 4. Ollama daemon exposed to the network.
+  const daemonHost = env.OLLAMA_HOST;
+  if (daemonHost && /^(https?:\/\/)?0\.0\.0\.0/.test(daemonHost)) {
+    checks.push({ id: "ollama-exposed", area: "privacy", severity: "warning", title: "Ollama may be listening on your network", detail: `OLLAMA_HOST=${daemonHost} lets other devices on your network use your Ollama.`, fix: "Unset OLLAMA_HOST, or set it to 127.0.0.1." });
+  }
+
+  // 5–6. Ollama reachable, models installed, no cloud models pulled.
+  const port = deps.port === undefined ? safeAiPort(env) : deps.port;
+  if (port) {
+    try {
+      const models = await withTimeout(listInstalledModels(port), deps.timeoutMs ?? 1500);
+      const has = (want: string) => models.some((m) => m === want || m === `${want}:latest`);
+      checks.push({ id: "ollama-up", area: "ai", severity: "ok", title: "Ollama is running", detail: `${models.length} model${models.length === 1 ? "" : "s"} installed at ${port.config.host}.` });
+      const missing = [port.config.chatModel, port.config.embedModel].filter((m) => !has(m));
+      checks.push(
+        missing.length
+          ? { id: "ollama-models", area: "ai", severity: "warning", title: "AI models missing", detail: `${missing.join(" and ")} ${missing.length === 1 ? "is" : "are"} not installed.`, fix: missing.map((m) => `ollama pull ${m}`).join("; ") }
+          : { id: "ollama-models", area: "ai", severity: "ok", title: "AI models installed", detail: `${port.config.chatModel} (chat) and ${port.config.embedModel} (embeddings).` },
+      );
+      const cloud = models.filter(isCloudModel);
+      if (cloud.length) {
+        checks.push({ id: "ollama-cloud-models", area: "privacy", severity: "warning", title: "Ollama cloud models are installed", detail: `${cloud.join(", ")} run on ollama.com, not on this machine. LedgerLens refuses them, but other apps could use them.`, fix: cloud.map((m) => `ollama rm ${m}`).join("; ") });
+      }
+    } catch (e) {
+      checks.push({ id: "ollama-up", area: "ai", severity: "warning", title: "Ollama is not reachable", detail: `Could not reach ${port.config.host} (${e instanceof Error ? e.message : e}). Import and browsing still work; AI features will wait.`, fix: "Open the Ollama app or run ollama serve." });
+    }
+  }
+
+  // 7. Every AI call so far went to this machine.
+  const calls = recentAiCalls();
+  const offMachine = calls.filter((c) => !isLocalUrl(c.host));
+  const failed = calls.filter((c) => !c.ok);
+  const real = calls.filter((c) => c.kind !== "list").length;
+  checks.push(
+    offMachine.length
+      ? { id: "ai-calls", area: "privacy", severity: "error", title: "An AI call went off this machine", detail: `${offMachine.length} recorded call(s) targeted ${[...new Set(offMachine.map((c) => c.host))].join(", ")}.`, fix: "Stop the app and check LEDGERLENS_OLLAMA_URL." }
+      : { id: "ai-calls", area: "ai", severity: failed.length ? "warning" : "ok", title: real ? `${real} AI call${real === 1 ? "" : "s"} since start, all local` : "No AI calls with your data yet", detail: failed.length ? `${failed.length} failed after a retry; the latest: ${failed[0].task}: ${failed[0].error ?? "unknown error"}` : `Every call is recorded (task, model, host, time), never the data sent.${calls.length > real ? ` Health checks also listed installed models ${calls.length - real} time${calls.length - real === 1 ? "" : "s"}.` : ""}` },
+  );
+
+  // 8. Data: statements whose running balance did not reconcile.
+  if (deps.db) {
+    const bad = deps.db
+      .select({ fileName: statements.fileName, bank: accounts.bank, note: statements.balanceNote })
+      .from(statements)
+      .innerJoin(accounts, eq(accounts.id, statements.accountId))
+      .where(eq(statements.balanceCheck, "mismatch"))
+      .all();
+    checks.push(
+      bad.length
+        ? { id: "balance-mismatch", area: "data", severity: "warning", title: `${bad.length} statement${bad.length === 1 ? "" : "s"} did not reconcile`, detail: bad.slice(0, 5).map((b) => `${b.bank}: ${b.fileName}${b.note ? ` (${b.note})` : ""}`).join("; "), fix: "Check the file for missing rows; totals from these statements may be off." }
+        : { id: "balance-mismatch", area: "data", severity: "ok", title: "All statement balances reconcile", detail: "Every imported statement with a balance column adds up." },
+    );
+  }
+
+  const counts = { ok: 0, warning: 0, error: 0 };
+  for (const c of checks) counts[c.severity]++;
+  return { checks, counts, checkedAt: new Date().toISOString() };
+}
+
+const cache: { at: number; report?: Promise<HealthReport> } = { at: 0 };
+
+/** Health report for page renders, cached for 15 seconds so navigation stays fast. */
+export function getHealthReport(db: DB): Promise<HealthReport> {
+  if (!cache.report || Date.now() - cache.at > 15_000) {
+    cache.at = Date.now();
+    cache.report = runHealthChecks({ db });
+  }
+  return cache.report;
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms))]);
+}
