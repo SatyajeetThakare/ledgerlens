@@ -75,8 +75,11 @@ export const FEATURES: Feature[] = [
     phase: 1,
     name: "PDF statement import",
     summary: "Text PDFs rebuilt into rows by position; OCR only for image-only pages.",
-    status: "next",
+    status: "brewing", tasks: [{ label: "Read text by position", done: false }, { label: "Password support", done: false }, { label: "Balance-checked directions", done: false }],
   },
+
+  { id: "account-detection", phase: 1, name: "Automatic accounts", summary: "Reads the bank, account type and last 4 digits from the statement, so you only drop the file.", status: "brewing", tasks: [{ label: "Detect or create the account on upload", done: false }] },
+  { id: "statement-safety", phase: 1, name: "Statement safety", summary: "Uploads are never saved as files and statements cannot slip into git.", status: "brewing", tasks: [{ label: "Git ignore, test and health check", done: false }] },
 
   // Phase 2: Categorize
   {
@@ -107,19 +110,23 @@ export const FEATURES: Feature[] = [
     shippedOn: "2026-12-10",
   },
   { id: "merchant-resolution", phase: 2, name: "Merchant resolution", summary: "Alias, fuzzy and embedding match to one canonical merchant.", status: "planned" },
-  { id: "seed-rules", phase: 2, name: "Seed rules", summary: "About 150 rules for common Indian merchants and patterns.", status: "planned" },
-  { id: "llm-categorization", phase: 2, name: "LLM categorization", summary: "Ollama batches for what rules miss, JSON-schema replies.", status: "planned" },
-  { id: "review-queue", phase: 2, name: "Review queue", summary: "Low-confidence rows wait for a human decision.", status: "planned" },
-  { id: "correction-learning", phase: 2, name: "Learning from corrections", summary: "Every correction becomes a rule so it never repeats.", status: "planned" },
+  { id: "seed-rules", phase: 2, name: "Seed rules", summary: "About 150 rules for common Indian merchants and patterns.", status: "brewing", tasks: [{ label: "Rules for common merchants", done: false }] },
+  { id: "llm-categorization", phase: 2, name: "LLM categorization", summary: "Ollama batches for what rules miss, JSON-schema replies.", status: "brewing", tasks: [{ label: "Local AI batches with progress", done: false }] },
+  { id: "review-queue", phase: 2, name: "Review queue", summary: "Low-confidence rows wait for a human decision.", status: "brewing", tasks: [{ label: "Review page", done: false }] },
+  { id: "correction-learning", phase: 2, name: "Learning from corrections", summary: "Every correction becomes a rule so it never repeats.", status: "brewing", tasks: [{ label: "Corrections become rules", done: false }] },
 
   // Phase 3: Analyze
-  { id: "transfer-detection", phase: 3, name: "Transfer detection", summary: "Own-account moves, card bills and investments excluded from spend.", status: "planned" },
-  { id: "recurring-detection", phase: 3, name: "Recurring and one-time", summary: "Cadence from payment gaps; large one-offs set aside.", status: "planned" },
-  { id: "unnecessary-score", phase: 3, name: "Unnecessary spend", summary: "Weighted score with reasons; fees always flagged.", status: "planned" },
+  { id: "transfer-detection", phase: 3, name: "Transfer detection", summary: "Own-account moves, card bills and investments excluded from spend.", status: "brewing", tasks: [{ label: "Match between own accounts", done: false }] },
+  { id: "recurring-detection", phase: 3, name: "Recurring and one-time", summary: "Cadence from payment gaps; large one-offs set aside.", status: "brewing", tasks: [{ label: "Cadence from payment gaps", done: false }] },
+  { id: "unnecessary-score", phase: 3, name: "Unnecessary spend", summary: "Weighted score with reasons; fees always flagged.", status: "brewing", tasks: [{ label: "Could-cut list with reasons", done: false }] },
   { id: "budgets", phase: 3, name: "Budgets", summary: "Per-category monthly budget from your own history.", status: "planned" },
-  { id: "spike-detection", phase: 3, name: "Spike months", summary: "Robust z-score per category, explained by top transactions.", status: "planned" },
+  { id: "spike-detection", phase: 3, name: "Spike months", summary: "Robust z-score per category, explained by top transactions.", status: "brewing", tasks: [{ label: "Months above your usual", done: false }] },
   { id: "insurance-tracking", phase: 3, name: "Insurance tracking", summary: "Premiums linked to policies: on time, late, missed, changed.", status: "planned" },
   { id: "period-comparisons", phase: 3, name: "Period comparisons", summary: "Any two months, quarters or years side by side.", status: "planned" },
+
+  { id: "spending-dashboard", phase: 3, name: "Spending dashboard", summary: "Any period by category, with a detail page behind every category and the trend over time.", status: "brewing", tasks: [{ label: "Dashboard", done: false }, { label: "Category detail", done: false }, { label: "Insights page", done: false }] },
+  { id: "money-to-prepare", phase: 3, name: "Money to prepare", summary: "Looks ahead 12 months: policies, yearly payments and regular bills, with what to set aside.", status: "brewing", tasks: [{ label: "12-month look-ahead", done: false }] },
+  { id: "ai-notes", phase: 3, name: "Local AI notes", summary: "Short summaries written by local AI from computed facts; any number it invents is rejected.", status: "brewing", tasks: [{ label: "Notes with a number check", done: false }] },
 
   // Phase 4: Ask
   { id: "sql-views", phase: 4, name: "Read-only views", summary: "Five clean SQL views the assistant may query.", status: "planned" },

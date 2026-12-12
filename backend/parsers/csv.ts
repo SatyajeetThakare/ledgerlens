@@ -25,9 +25,24 @@ export interface ParseResult {
 
 export class ParseError extends Error {}
 
-export function parseCsv(text: string): ParseResult {
-  const { data } = Papa.parse<string[]>(text.replace(/^﻿/, ""), { skipEmptyLines: "greedy" });
-  const table = data.map((r) => r.map((c) => (c ?? "").toString().trim()));
+export interface ParseOptions {
+  /** Known or detected account type; card statements often print purchases without a sign. */
+  accountType?: "savings" | "current" | "credit_card";
+  /** Let the running balance decide money in vs money out (for PDFs, where columns are inferred by position). */
+  trustBalance?: boolean;
+}
+
+export function readCsvTable(text: string): string[][] {
+  const { data } = Papa.parse<string[]>(text.replace(/^\ufeff/, ""), { skipEmptyLines: "greedy" });
+  return data.map((r) => r.map((c) => (c ?? "").toString().trim()));
+}
+
+export function parseCsv(text: string, opts: ParseOptions = {}): ParseResult {
+  return parseTable(readCsvTable(text), opts);
+}
+
+/** Rows of cells (from a CSV or rebuilt from a PDF) to transactions. */
+export function parseTable(table: string[][], opts: ParseOptions = {}): ParseResult {
   const found = findHeaderRow(table);
   if (!found) {
     throw new ParseError(
@@ -39,6 +54,9 @@ export function parseCsv(text: string): ParseResult {
   const body = table.slice(index + 1);
   const order = detectDateOrder(body.slice(0, 50).map((r) => r[map.date!] ?? ""));
   const profile = detectBank(table.slice(0, index).flat().join(" ") + " " + header.join(" "));
+
+  const amountOnly = map.amount !== undefined && map.drcr === undefined && (map.debit === undefined || map.credit === undefined);
+  const unsigned = amountOnly ? signConvention(body.map((r) => r[map.amount!] ?? ""), opts.accountType) : null;
 
   const rows: ParsedRow[] = [];
   const skipped: ParseResult["skipped"] = [];
@@ -63,6 +81,8 @@ export function parseCsv(text: string): ParseResult {
         const flag = (r[map.drcr] ?? "").toLowerCase();
         if (/^d/.test(flag)) amount = -Math.abs(amount);
         else if (/^c/.test(flag)) amount = Math.abs(amount);
+      } else if (amount !== null && unsigned) {
+        amount = unsigned(r[map.amount] ?? "", amount);
       }
     }
     if (amount === null || amount === 0) {
@@ -79,5 +99,42 @@ export function parseCsv(text: string): ParseResult {
       line,
     });
   });
+  if (opts.trustBalance || amountOnly) directionsFromBalance(rows);
+  if (amountOnly && rows.length > 0 && !unsigned && rows.every((r) => r.balanceAfter === null)) {
+    throw new ParseError("The amounts in this file have no sign, Dr/Cr marker or balance, so money in and money out cannot be told apart.");
+  }
   return { profile, columns: map, header, rows, skipped };
+}
+
+type Signer = (raw: string, parsed: number) => number;
+
+/**
+ * How a single Amount column marks direction. Explicit Dr/Cr always wins. Otherwise the unmarked rows are the
+ * opposite of the marked ones, and on a card statement the more common kind is purchases. Null = cannot tell.
+ */
+function signConvention(raw: string[], accountType: ParseOptions["accountType"]): Signer | null {
+  const cells = raw.filter((c) => parseMoney(c));
+  const has = (re: RegExp) => cells.filter((c) => re.test(c)).length;
+  const cr = has(/cr\.?$/i);
+  const dr = has(/dr\.?$/i);
+  const minus = cells.filter((c) => !/(cr|dr)\.?$/i.test(c) && parseMoney(c)! < 0).length;
+  if (cr || dr) {
+    return (c, n) => (/cr\.?$/i.test(c) ? Math.abs(n) : /dr\.?$/i.test(c) ? -Math.abs(n) : cr ? -Math.abs(n) : Math.abs(n));
+  }
+  if (accountType === "credit_card") return minus > cells.length / 2 ? (_c, n) => n : (_c, n) => -n;
+  return minus ? (_c, n) => n : null;
+}
+
+/** Flips a row when the running balance moved by exactly its amount in the other direction. */
+export function directionsFromBalance(rows: ParsedRow[]) {
+  const fits = (list: ParsedRow[]) =>
+    list.filter((r, i) => i > 0 && r.balanceAfter !== null && list[i - 1].balanceAfter !== null &&
+      Math.abs(r.balanceAfter - list[i - 1].balanceAfter!) === Math.abs(r.amount)).length;
+  const reversed = [...rows].reverse();
+  const ordered = fits(reversed) > fits(rows) ? reversed : rows;
+  for (let i = 1; i < ordered.length; i++) {
+    const prev = ordered[i - 1].balanceAfter;
+    const cur = ordered[i].balanceAfter;
+    if (prev !== null && cur !== null && cur - prev === -ordered[i].amount) ordered[i].amount = cur - prev;
+  }
 }

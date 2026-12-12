@@ -1,0 +1,140 @@
+/** Shapes returned by backend/analysis and drawn by the frontend. Money is integer paise; dates are YYYY-MM-DD. */
+export type CategoryKind = "income" | "expense" | "transfer" | "investment";
+
+export interface Txn {
+  id: number;
+  date: string;
+  accountId: number;
+  account: string;
+  /** Signed paise: negative = money out. */
+  amount: number;
+  merchant: string;
+  description: string;
+  categoryId: number | null;
+  category: string;
+  kind: CategoryKind | null;
+  essential: boolean;
+  by: "rule" | "llm" | "user" | null;
+  confidence: number | null;
+  excluded: boolean;
+}
+
+export interface Range {
+  from: string;
+  to: string;
+  /** Preset id or "custom". */
+  preset: string;
+  label: string;
+}
+
+export interface Bucket {
+  key: string;
+  label: string;
+  from: string;
+  to: string;
+  spend: number;
+  /** True when the data covers only part of this bucket. */
+  partial: boolean;
+}
+
+export interface CategoryTotal {
+  categoryId: number | null;
+  name: string;
+  essential: boolean;
+  spend: number;
+  share: number;
+  count: number;
+  /** Usual spend for a period this long, from your full months; null without enough history. */
+  usual: number | null;
+}
+
+export interface Summary {
+  range: Range;
+  presets: Range[];
+  dataFrom: string | null;
+  dataTo: string | null;
+  spend: number;
+  income: number;
+  invested: number;
+  movedBetweenAccounts: number;
+  excluded: number;
+  count: number;
+  days: number;
+  perDay: number;
+  buckets: Bucket[];
+  bucketUnit: "day" | "week" | "month";
+  categories: CategoryTotal[];
+  needsReview: number;
+}
+
+export interface MerchantTotal { merchant: string; spend: number; count: number }
+
+export interface CategoryDetail {
+  summary: Pick<Summary, "range" | "presets" | "bucketUnit">;
+  categoryId: number | null;
+  name: string;
+  kind: CategoryKind | null;
+  spend: number;
+  count: number;
+  average: number;
+  share: number;
+  usual: number | null;
+  buckets: Bucket[];
+  merchants: MerchantTotal[];
+  transactions: Txn[];
+  excludedHere: Txn[];
+}
+
+export type Cadence = "weekly" | "monthly" | "quarterly" | "half-yearly" | "yearly";
+
+export interface Recurring {
+  merchant: string;
+  category: string;
+  cadence: Cadence;
+  /** "pattern" = 3+ steady payments; "likely-yearly" = a policy, tax or fee seen once or twice a year apart. */
+  basis: "pattern" | "likely-yearly";
+  typical: number;
+  latest: number;
+  lastDate: string;
+  nextDate: string;
+  payments: number;
+  status: "active" | "late" | "stopped";
+  accountId: number;
+}
+
+export interface UpcomingMonth {
+  month: string;
+  label: string;
+  regular: number;
+  special: { merchant: string; category: string; amount: number; date: string; basis: Recurring["basis"] }[];
+  total: number;
+}
+
+export interface Finding {
+  id: string;
+  kind: "above-usual" | "peak" | "fees" | "subscriptions" | "frequent" | "duplicate" | "price-change" | "missing-payment" | "coverage-gap" | "large-one-off";
+  severity: "info" | "watch" | "act";
+  title: string;
+  detail: string;
+  amount: number | null;
+  /** Where to look: a category page or transaction ids. */
+  categoryId?: number | null;
+  txnIds?: number[];
+}
+
+export interface Insights {
+  asOf: string;
+  dataFrom: string | null;
+  dataTo: string | null;
+  fullMonths: string[];
+  months: Bucket[];
+  monthlyAverage: number | null;
+  peak: (Bucket & { driver: string | null; driverExcess: number }) | null;
+  aboveUsual: Finding[];
+  couldCut: Finding[];
+  missing: Finding[];
+  checks: Finding[];
+  recurring: Recurring[];
+  upcoming: UpcomingMonth[];
+  prepare: { merchant: string; category: string; amount: number; date: string; monthsAway: number; setAsidePerMonth: number; basis: Recurring["basis"]; note: string }[];
+}
