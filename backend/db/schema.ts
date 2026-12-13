@@ -72,6 +72,8 @@ export const transactions = sqliteTable(
     recurringGroupId: integer("recurring_group_id"),
     isOneTime: integer("is_one_time", { mode: "boolean" }).notNull().default(false),
     necessity: text("necessity", { enum: ["essential", "discretionary", "avoidable"] }),
+    /** Left out of every spending figure because the user said so. */
+    excluded: integer("excluded", { mode: "boolean" }).notNull().default(false),
     flags: text("flags", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
     categorizedBy: text("categorized_by", { enum: ["rule", "llm", "user"] }),
     confidence: real("confidence"),
@@ -85,6 +87,27 @@ export const transactions = sqliteTable(
     index("transactions_category_idx").on(t.categoryId),
   ],
 );
+
+/** Categories the user corrected, by merchant and direction. They beat built-in rules and the AI. */
+export const categoryRules = sqliteTable(
+  "category_rules",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    merchantId: integer("merchant_id").notNull().references(() => merchants.id),
+    direction: text("direction", { enum: ["debit", "credit"] }).notNull(),
+    categoryId: integer("category_id").notNull().references(() => categories.id),
+    createdAt: text("created_at").notNull().default(now),
+  },
+  (t) => [uniqueIndex("category_rules_merchant_uq").on(t.merchantId, t.direction)],
+);
+
+/** Notes written by the local AI, keyed by a hash of the facts they describe, so changed facts get a new note. */
+export const aiNotes = sqliteTable("ai_notes", {
+  key: text("key").primaryKey(),
+  text: text("text").notNull(),
+  model: text("model").notNull(),
+  createdAt: text("created_at").notNull().default(now),
+});
 
 export type Account = typeof accounts.$inferSelect;
 export type Statement = typeof statements.$inferSelect;

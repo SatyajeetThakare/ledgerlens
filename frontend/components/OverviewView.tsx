@@ -36,7 +36,7 @@ export function OverviewView({ overview: { stats, recentImports } }: { overview:
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-zinc-500">
-                <tr><th className="py-2">File</th><th>Bank</th><th>Period</th><th className="text-right">Rows</th><th>Balance check</th></tr>
+                <tr><th className="py-2">File</th><th>Bank</th><th>Period</th><th className="text-right">Rows</th><th className="pl-4">Balance check</th></tr>
               </thead>
               <tbody>
                 {recentImports.map((s) => (
@@ -45,7 +45,7 @@ export function OverviewView({ overview: { stats, recentImports } }: { overview:
                     <td>{s.bank}</td>
                     <td>{s.periodStart} to {s.periodEnd}</td>
                     <td className="text-right tabular-nums">{s.rowsImported} new, {s.rowsDuplicate} dup</td>
-                    <td className={s.balanceCheck === "mismatch" ? "text-red-600" : ""}>
+                    <td className={`pl-4 ${s.balanceCheck === "mismatch" ? "text-red-600" : ""}`}>
                       {s.balanceCheck}{s.balanceNote ? `: ${s.balanceNote}` : ""}
                     </td>
                   </tr>

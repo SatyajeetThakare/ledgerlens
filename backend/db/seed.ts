@@ -24,6 +24,7 @@ export const SEED_CATEGORIES: SeedCategory[] = [
   { name: "Travel", kind: "expense", isEssential: false },
   { name: "Personal Care", kind: "expense", isEssential: false },
   { name: "Gifts & Donations", kind: "expense", isEssential: false },
+  { name: "Payments to People", kind: "expense", isEssential: false },
   { name: "Cash Withdrawal", kind: "expense", isEssential: false },
   { name: "Bank Charges & Fees", kind: "expense", isEssential: false },
   { name: "Taxes", kind: "expense", isEssential: true },

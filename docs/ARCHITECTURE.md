@@ -19,13 +19,18 @@ Design rationale and algorithms: [Architecture & Build Plan](https://claude.ai/c
                 ▼                                         ▼
    backend/  (server only)                   frontend/  (UI only)
    db/        schema, client, seed           components/  views, forms, brewery, café
-   parsers/   CSV, columns, money, dates     ui.ts        shared class strings
-   import/    import service, balances
+   parsers/   CSV, PDF, columns, money, dates ui.ts       shared class strings
+   import/    import service, balances,      components/spending/  dashboard, category,
+              account detection                insights, review, charts, AI note
+   categorize/ seed rules, merchants, transfers, local-AI batches, corrections
+   analysis/  periods, totals, recurring, insights, look-ahead (pure functions)
+   insights/  page services, facts for AI notes, the note fact-check
    queries/   read models for pages/APIs
    features/  feature roadmap registry
    status/    reads docs/PROJECT_STATUS.md
    ai/        the only AI path (see below)
    health/    privacy and health checks
+   privacy/   network guard, CSP, statement-file scan
                 ▲                                         ▲
                 └──────────────── shared/ ────────────────┘
                      pure types + helpers (formatMoney, Feature types)
@@ -55,14 +60,16 @@ components (forms, the brewery) live in `frontend/` and talk to the backend only
 | SQLite + better-sqlite3 | Embedded database + synchronous Node driver | All data in one local file, `data/finance.db` | In use |
 | Drizzle ORM + Drizzle Kit | Typed SQL query builder + migration generator | Schema in `backend/db/schema.ts`, migrations in `drizzle/` | In use |
 | Papa Parse | CSV parser | Reading bank and card CSV exports | In use |
-| Zod | Runtime schema validation | API input validation; later every LLM JSON reply | In use |
-| Ollama (`ollama` package) | Local LLM runtime and client | Categorization, header mapping, insight text, text-to-SQL (Phase 2+), via `backend/ai/` only, localhost only | Gateway ready; no feature calls it yet |
+| unpdf | PDF text extraction (a packaged pdf.js), pure JavaScript, no network | Reading text PDFs with word positions, including password-protected ones; rows are rebuilt in `backend/parsers/pdf.ts` | In use |
+| Zod | Runtime schema validation | API input validation and every LLM JSON reply | In use |
+| Ollama (`ollama` package) | Local LLM runtime and client | Categorizing unknown merchants and wording insight notes (later header mapping, text-to-SQL), via `backend/ai/` only, localhost only | In use |
 | Vitest | Test runner | Parser, import and architecture tests | In use |
 | ESLint | Linter | Code quality and layer boundaries | In use |
 | Git + GitHub | Version control | Feature-branch workflow (see CLAUDE.md) | In use |
 
-Planned by the design doc, not installed yet (each needs approval before adding): pdfjs-dist (PDF import),
-sqlite-vec (embeddings), Recharts (charts), Playwright (end-to-end test).
+Planned by the design doc, not installed yet (each needs approval before adding): sqlite-vec (embeddings),
+Playwright (end-to-end test), an OCR engine for scanned PDFs. Charts are plain HTML and CSS
+(`frontend/components/spending/TrendBars.tsx`), so Recharts is not needed for now.
 
 ## Local AI layer
 
@@ -88,6 +95,8 @@ models (`*-cloud`) are refused because they run on ollama.com.
 | Browser outbound | CSP `default-src 'self'`, `connect-src 'self'`, violations reported to `/api/csp-report` | same |
 | AI | `backend/ai/` local-only config and fetch | `ai-local-only`, `ai-calls` |
 | Inbound | `-H 127.0.0.1` on dev and start | `app-exposed` |
+| Statement files | Uploads read in memory, never written; `.gitignore` blocks PDF, CSV, XLS(X), OFX, QIF outside `/fixtures` | `statement-files` |
+| AI notes | Facts computed first; a note with a number, month or date not in them, or a number given the wrong meaning, is replaced by the facts (`backend/insights/notes.ts`) | note badge says "Plain facts" with the reason |
 
 `backend/health/checks.ts` runs on every page render (cached 15 s) and in full on `/health`. Failed checks show
 as a bar under the nav (red = privacy error, amber = warning). When anything new could go off radar, add a check
@@ -104,6 +113,11 @@ Enforced automatically:
   outgoing TCP connection to another host, from any code, before it connects. A Content-Security-Policy
   (`backend/privacy/csp.ts`, set in `next.config.ts`) limits the browser page to this app. Attempts appear as a red
   alert bar, a live pop-up and the `network-guard` check on `/health`.
+- **Statements stay off git.** Uploads are parsed from memory and never saved. `.gitignore` blocks statement file
+  types outside `/fixtures` (made-up samples only); `tests/statementSafety.test.ts` and the `statement-files`
+  health check fail or alert if one is tracked or could be committed.
+- **The AI cannot hide spend or invent numbers.** Categorization may only answer with spending or income
+  categories (never transfer or investment). Insight notes are checked against the computed facts.
 - **Localhost-only web server.** `npm run dev` and `npm start` pass `-H 127.0.0.1` (plain `next dev` listens on
   every interface). `backend/health/lanProbe.ts` tries the app port on each network address; if it answers, the
   `app-exposed` check turns the bar red.

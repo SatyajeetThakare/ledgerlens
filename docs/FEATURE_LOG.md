@@ -23,6 +23,87 @@ Files:
 
 ---
 
+### 2026-12-13 · `spending-dashboard` `money-to-prepare` `ai-notes` `spike-detection` `recurring-detection` `unnecessary-score` · Spending insights
+Branch: `feature/spending-insights` · Status: shipped
+
+Why: the point of the app is to see where the money went, for any period a statement covers (two days to a year),
+what is unusual or avoidable, and what big payments (policies, yearly fees) to keep money ready for.
+
+Changes:
+- Overview is now a spending dashboard: period pills that fit your data (days, weeks or months), totals, a trend
+  with your usual month, every category with an animated bar, "Get ready for" and "Worth a look". Investments,
+  own-account transfers and excluded payments are shown separately, never as spend.
+- Clicking a category opens `/spending/<id>`: totals, usual for a period that long, its trend, who you paid, and
+  every payment with change-category ("all" remembers it for the merchant) and exclude/include.
+- `/insights`: month by month with the peak month and what drove it, categories above their usual month (robust
+  z-score), could-cut (fees, stacked subscriptions, frequent habits, price rises), missing (regular payments that
+  stopped, months no statement covers), checks (double charges, big one-offs), regular payments, and a 13-month
+  look-ahead that turns last year's policy into "keep ₹X ready by <date>, set aside ₹Y a month".
+- Short notes on the dashboard, category and prepare panels are written by the local AI from computed facts. A note
+  is rejected (and the facts shown) if it has any number, month or date not in the facts, or uses a number with
+  words its fact does not support (a month total can't become "the highest single payment").
+- Months with no statement are missing data, not zero spend: they are left out of averages and flagged.
+
+Files:
+- `backend/analysis/{dates,ledger,spending,patterns}.ts`: periods, buckets, totals, recurring, insights, look-ahead.
+- `backend/insights/{facts,notes,service}.ts`, `backend/ai/tasks/notes.ts`: AI notes with the fact check, cached in `ai_notes`.
+- `frontend/components/spending/*`: dashboard, category detail, insights, review, trend bars, AI note, motion CSS.
+- `app/page.tsx`, `app/spending/[id]`, `app/insights`, `app/review`, `app/api/notes`, `app/api/transactions/[id]`.
+- `shared/analysis.ts`, `shared/money.ts` (`formatRupees`). Tests: `tests/analysis.test.ts`, `tests/notes.test.ts`.
+
+### 2026-12-13 · `seed-rules` `llm-categorization` `review-queue` `correction-learning` `transfer-detection` · Categorization
+Branch: `feature/spending-insights` · Status: shipped
+
+Why: spending by category needs every payment in a category, mostly without asking you.
+
+Changes:
+- About 90 seed rules for Indian merchants and patterns name the merchant and pick the category on import.
+- Equal and opposite amounts between two of your accounts within 3 days become Self Transfer (not spend).
+- The rest go to the local AI (`qwen3:8b` on localhost) in batches of 12 with a progress bar. It only sees cleaned
+  merchant names, a sample narration and a typical amount, and may only answer with spending or income categories,
+  so it can never hide spend as a transfer. Unknown answers fall back to Other with confidence 0.
+- `/review` lists uncategorized and low-confidence merchants; a choice there or on a category page with "all"
+  ticked becomes a rule for that merchant, now and in future imports.
+
+Files:
+- `backend/categorize/{rules,merchant,applyRules,aiCategorize,correct}.ts`, `backend/ai/tasks/categorize.ts`.
+- `backend/db/schema.ts` (`category_rules`, `ai_notes`, `transactions.excluded`), `drizzle/0001_*`, `backend/db/seed.ts`.
+- `app/api/categorize`, `frontend/components/spending/{CategorizeRunner,ReviewView,TxnActions}.tsx`. Tests: `tests/categorize.test.ts`.
+
+### 2026-12-13 · `pdf-import` `account-detection` · PDF statements and automatic accounts
+Branch: `feature/spending-insights` · Status: shipped
+
+Why: banks mostly hand out PDFs, and you should not have to set up an account before dropping a file.
+
+Changes:
+- PDF statements (with `unpdf`, local, no network): words are grouped into rows and columns by position; two-line
+  headers, wrapped narrations, amounts on the next line and dates printed once are handled. Password-protected
+  PDFs ask for the password, used once and never stored. Scanned PDFs get a clear message.
+- Debit or credit comes from Dr/Cr marks, signs, or the running balance; unsigned amounts with none of these are
+  refused instead of guessed.
+- The bank, account type and last 4 digits are read from the statement; the account is found or created. A
+  manual account picker appears only when a statement does not show them.
+
+Files:
+- `backend/parsers/pdf.ts`, `backend/parsers/csv.ts`, `backend/import/{importStatement,detectAccount}.ts`,
+  `app/api/import/route.ts`, `frontend/components/ImportForm.tsx`, `fixtures/icici-two-weeks.pdf` (made up).
+  Tests: `tests/pdf.test.ts`, `tests/import.test.ts`.
+
+### 2026-12-13 · `statement-safety` · Statement files never reach git
+Branch: `feature/spending-insights` · Status: shipped
+
+Why: statements must stay on this machine and never be pushed to GitHub.
+
+Changes:
+- Uploads are read in memory and never written to disk.
+- `.gitignore` blocks PDF, CSV, XLS(X), OFX and QIF anywhere except the made-up `/fixtures`.
+- A health check (and a test) raises an alert if a statement file is tracked by git, or sits in the project
+  folder without being ignored.
+
+Files:
+- `.gitignore`, `backend/privacy/statementFiles.ts`, `backend/health/checks.ts`, `tests/statementSafety.test.ts`.
+- `next.config.ts`: `NEXT_DIST_DIR` lets a test build run beside your own `npm run dev`.
+
 ### 2026-12-10 · `network-guard` · Network guard and live privacy alerts
 Branch: `feature/network-guard` · Status: shipped
 

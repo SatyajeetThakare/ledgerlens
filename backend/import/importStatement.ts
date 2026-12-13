@@ -2,18 +2,25 @@ import crypto from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import type { DB } from "../db/client";
 import { accounts, statements, transactions } from "../db/schema";
-import { parseCsv, ParseError } from "../parsers/csv";
+import { applyRules } from "../categorize/applyRules";
+import { ParseError, parseTable, readCsvTable, type ParseResult } from "../parsers/csv";
 import { cleanDescription, detectTxnType } from "../parsers/normalize";
+import { csvPreamble, linesToTable, PdfPasswordError, readPdfLines } from "../parsers/pdf";
 import { checkBalances } from "./balance";
+import { detectAccount, resolveAccount, type DetectedAccount } from "./detectAccount";
 
 export interface ImportInput {
-  accountId: number;
+  /** Omit to detect the account from the statement itself. */
+  accountId?: number;
   fileName: string;
   content: Buffer;
+  /** For protected PDFs. Used to open the file and then dropped; never stored or logged. */
+  password?: string;
 }
 
 export interface ImportResult {
   statementId: number;
+  account: { id: number; label: string; created: boolean };
   profile: string;
   rowsTotal: number;
   rowsImported: number;
@@ -26,20 +33,47 @@ export interface ImportResult {
 }
 
 export class ImportError extends Error {
-  constructor(message: string, readonly status = 400) {
+  constructor(message: string, readonly status = 400, readonly code?: "password" | "account") {
     super(message);
   }
 }
 
 const sha256 = (s: string | Buffer) => crypto.createHash("sha256").update(s).digest("hex");
 
-export function importStatement(db: DB, input: ImportInput): ImportResult {
-  const account = db.select().from(accounts).where(eq(accounts.id, input.accountId)).get();
-  if (!account) throw new ImportError("Account not found.", 404);
-
+/** The file as a table of cells plus the text above it. Reads from memory; the upload is never written to disk. */
+async function readFile(input: ImportInput): Promise<{ table: string[][]; preamble: string; pdf: boolean }> {
   const ext = input.fileName.toLowerCase().split(".").pop();
-  if (ext === "pdf") throw new ImportError("PDF import is not built yet. Export the statement as CSV for now.");
-  if (ext !== "csv" && ext !== "txt") throw new ImportError("Only CSV statements are supported right now.");
+  if (input.content.subarray(0, 5).toString("latin1") === "%PDF-") {
+    return { ...linesToTable(await readPdfLines(input.content, input.password)), pdf: true };
+  }
+  if (ext !== "csv" && ext !== "txt") throw new ImportError("Only PDF and CSV statements can be read.");
+  const table = readCsvTable(input.content.toString("utf8"));
+  return { table, preamble: csvPreamble(table), pdf: false };
+}
+
+export async function importStatement(db: DB, input: ImportInput): Promise<ImportResult> {
+  const chosen = input.accountId === undefined ? undefined : db.select().from(accounts).where(eq(accounts.id, input.accountId)).get();
+  if (input.accountId !== undefined && !chosen) throw new ImportError("Account not found.", 404);
+
+  let parsed: ParseResult;
+  let detected: DetectedAccount;
+  try {
+    const file = await readFile(input);
+    detected = detectAccount(file.preamble);
+    parsed = parseTable(file.table, { accountType: chosen?.accountType ?? detected.accountType, trustBalance: file.pdf });
+    if (detected.bank) parsed.profile = detected.bank;
+  } catch (e) {
+    if (e instanceof PdfPasswordError) throw new ImportError(e.message, 422, "password");
+    if (e instanceof ParseError) throw new ImportError(e.message, 422);
+    throw e;
+  }
+  if (parsed.rows.length === 0) throw new ImportError("No transactions found in the file.", 422);
+
+  const resolved = chosen ? { account: chosen, created: false } : resolveAccount(db, detected);
+  if (!resolved) {
+    throw new ImportError("This statement does not show its bank and account number clearly. Choose the account below and import it again.", 422, "account");
+  }
+  const { account } = resolved;
 
   const fileHash = sha256(input.content);
   const existing = db
@@ -49,19 +83,10 @@ export function importStatement(db: DB, input: ImportInput): ImportResult {
     .get();
   if (existing) throw new ImportError("This file was already imported for this account.", 409);
 
-  let parsed;
-  try {
-    parsed = parseCsv(input.content.toString("utf8"));
-  } catch (e) {
-    if (e instanceof ParseError) throw new ImportError(e.message, 422);
-    throw e;
-  }
-  if (parsed.rows.length === 0) throw new ImportError("No transactions found in the file.", 422);
-
   const balance = checkBalances(parsed.rows);
   const dates = parsed.rows.map((r) => r.txnDate).sort();
 
-  return db.transaction((tx) => {
+  const result = db.transaction((tx) => {
     const stmt = tx
       .insert(statements)
       .values({
@@ -116,6 +141,7 @@ export function importStatement(db: DB, input: ImportInput): ImportResult {
 
     return {
       statementId: stmt.id,
+      account: { id: account.id, label: [account.nickname || account.bank, account.last4].filter(Boolean).join(" "), created: resolved.created },
       profile: parsed.profile,
       rowsTotal: parsed.rows.length,
       rowsImported: imported,
@@ -127,4 +153,6 @@ export function importStatement(db: DB, input: ImportInput): ImportResult {
       balanceNote: balance.note,
     };
   });
+  applyRules(db);
+  return result;
 }

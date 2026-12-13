@@ -10,6 +10,7 @@ import { listInstalledModels, safeAiPort } from "../ai/probe";
 import type { DB } from "../db/client";
 import { getEgressState, type EgressState } from "../privacy/egress";
 import { accounts, statements } from "../db/schema";
+import { scanStatementFiles, type StatementScan } from "../privacy/statementFiles";
 import { defaultLanProbe, type LanProbe } from "./lanProbe";
 import type { HealthCheck, HealthReport } from "@/shared/health";
 
@@ -29,6 +30,8 @@ export interface HealthDeps {
   lanProbe?: LanProbe;
   /** Network guard state; defaults to the live one. */
   egress?: EgressState;
+  /** Statement files git would commit; defaults to a local `git ls-files` scan. */
+  statementScan?: () => StatementScan;
 }
 
 export async function runHealthChecks(deps: HealthDeps = {}): Promise<HealthReport> {
@@ -137,6 +140,21 @@ export async function runHealthChecks(deps: HealthDeps = {}): Promise<HealthRepo
         ? { id: "balance-mismatch", area: "data", severity: "warning", title: `${bad.length} statement${bad.length === 1 ? "" : "s"} did not reconcile`, detail: bad.slice(0, 5).map((b) => `${b.bank}: ${b.fileName}${b.note ? ` (${b.note})` : ""}`).join("; "), fix: "Check the file for missing rows; totals from these statements may be off." }
         : { id: "balance-mismatch", area: "data", severity: "ok", title: "All statement balances reconcile", detail: "Every imported statement with a balance column adds up." },
     );
+  }
+
+  // 9. Statement files must never reach git (and from there GitHub).
+  try {
+    const { tracked, unignored } = (deps.statementScan ?? scanStatementFiles)();
+    const list = (f: string[]) => f.slice(0, 5).join(", ") + (f.length > 5 ? ` and ${f.length - 5} more` : "");
+    checks.push(
+      tracked.length
+        ? { id: "statement-files", area: "privacy", severity: "error", title: "A statement file is in git", detail: `${list(tracked)} ${tracked.length === 1 ? "is" : "are"} tracked, so the next push would send ${tracked.length === 1 ? "it" : "them"} to GitHub.`, fix: "Run git rm --cached on the file, commit, and keep statements outside the project folder." }
+        : unignored.length
+          ? { id: "statement-files", area: "privacy", severity: "warning", title: "A statement file could be committed", detail: `${list(unignored)} ${unignored.length === 1 ? "sits" : "sit"} in the project folder and .gitignore does not cover ${unignored.length === 1 ? "it" : "them"}.`, fix: "Move the file out of the project folder. LedgerLens never needs statement files kept on disk." }
+          : { id: "statement-files", area: "privacy", severity: "ok", title: "No statement files can reach git", detail: "Uploads are read in memory and never saved, and .gitignore blocks PDF, CSV and spreadsheet files." },
+    );
+  } catch {
+    // Not a git checkout (e.g. a deployed copy): nothing can be pushed from here.
   }
 
   const counts = { ok: 0, warning: 0, error: 0 };
