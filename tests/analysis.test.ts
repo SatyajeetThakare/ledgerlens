@@ -75,3 +75,41 @@ describe("a year of spending", () => {
     expect(ins.aboveUsual).toEqual([]);
   });
 });
+
+describe("a bill that varies month to month", () => {
+  it("stays one monthly series and is not a 'get ready' item", async () => {
+    const { db } = await yearDb();
+    const ins = buildInsights(loadLedger(db), "2026-04-10");
+    const power = ins.recurring.filter((r) => r.merchant.startsWith("Bescom"));
+    expect(power).toHaveLength(1);
+    expect(power[0]).toMatchObject({ cadence: "monthly", payments: 12 });
+    expect(ins.prepare.map((p) => p.merchant)).toEqual(["HDFC Life"]);
+  });
+});
+
+describe("missing statements", () => {
+  it("leaves months no statement covers out of averages and says so", async () => {
+    const db = openDb(":memory:");
+    const rows = sampleYearCsv().split("\n");
+    // Drop June and July 2025 from the statement: a gap, not two months without spending.
+    const gap = rows.filter((l) => !/^\d\d\/0[67]\/25,/.test(l)).join("\n");
+    const r = await importStatement(db, { fileName: "gap.csv", content: Buffer.from(gap) });
+    expect(r.balanceCheck).toBe("mismatch"); // rows cut out: the running balance says so too
+    const ins = buildInsights(loadLedger(db), "2026-04-10");
+    expect(ins.fullMonths).not.toContain("2025-06");
+    expect(ins.fullMonths).toHaveLength(9);
+    expect(ins.missing.find((f) => f.id === "gap-all")?.title).toBe("No statement covers Jun 2025, Jul 2025");
+  });
+
+  it("flags months between two accounts' statements that nothing covers", async () => {
+    const { db } = await yearDb();
+    const csv = ["ICICI Bank", "Account Number: XXXXXXXX7788", "Date,Narration,Withdrawal Amt.,Deposit Amt.,Closing Balance", "01/06/26,UPI-SWIGGY-SWIGGY@ICICI,400,,9600", "20/06/26,POS DMART,600,,9000"].join("\n");
+    await importStatement(db, { fileName: "june.csv", content: Buffer.from(csv) });
+    const ins = buildInsights(loadLedger(db), "2026-06-25");
+    expect(ins.fullMonths).not.toContain("2026-04");
+    expect(ins.fullMonths).not.toContain("2026-05");
+    expect(ins.months.find((m) => m.key === "2026-04")?.partial).toBe(true);
+    expect(ins.missing.find((f) => f.id === "gap-all")?.title).toBe("No statement covers Apr 2026, May 2026");
+    expect(ins.checks.some((f) => f.kind === "price-change" && f.title.startsWith("Bescom"))).toBe(false);
+  });
+});

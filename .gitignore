@@ -44,3 +44,15 @@ next-env.d.ts
 /data
 *.db
 *.db-*
+/.next-*/
+
+# statements: your bank and card files never go to git (/fixtures holds made-up samples only)
+*.pdf
+*.csv
+*.xls
+*.xlsx
+*.ofx
+*.qif
+!/fixtures/**
+statements/
+uploads/

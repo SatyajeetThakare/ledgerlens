@@ -49,7 +49,7 @@ and the three docs below. Tests enforce the sync.
 - Run the checks above before merging.
 
 ## Build plan
-1. Import and store (CSV done; PDF next)
-2. Categorize: merchant resolution, seed rules, Ollama batch categorization, review queue, learning
-3. Analyze: transfers, recurring/one-time, unnecessary score, budgets, spikes, insurance, comparisons
+1. Import and store (CSV and PDF done, accounts detected)
+2. Categorize: seed rules, Ollama batch categorization, review queue, learning done; merchant resolution next
+3. Analyze: transfers, recurring, unnecessary, spikes, dashboard, money to prepare done; budgets, insurance, comparisons next
 4. Ask: SQL views, text-to-SQL with guard and repair, semantic search, chat page

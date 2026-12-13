@@ -5,15 +5,35 @@ import { isSpend } from "./ledger";
 const AVG_MONTH = 30.44;
 
 /** Months the data covers end to end (a statement starting on the 3rd still counts). Averages use only these. */
+/** Per account: its first and last date, and the months it has any transaction in. */
+function coverage(txns: Txn[]) {
+  const m = new Map<number, { from: string; to: string; months: Set<string> }>();
+  for (const t of txns) {
+    const c = m.get(t.accountId) ?? { from: t.date, to: t.date, months: new Set<string>() };
+    if (t.date < c.from) c.from = t.date;
+    if (t.date > c.to) c.to = t.date;
+    c.months.add(monthOf(t.date));
+    m.set(t.accountId, c);
+  }
+  return [...m.values()];
+}
+
+/**
+ * Months some statement covers end to end (within 3 days at either edge) and that has transactions in it. A month
+ * with nothing in it is missing data, not a month without spending, so it never counts toward averages or "usual".
+ */
 export function fullMonths(txns: Txn[]): string[] {
   if (txns.length === 0) return [];
-  const first = txns[0].date;
-  const last = txns[txns.length - 1].date;
-  return monthsBetween(first, last).filter((m) => {
-    if (m === monthOf(first) && Number(first.slice(8)) > 3) return false;
-    if (m === monthOf(last) && daysBetween(last, monthEnd(m)) > 3) return false;
-    return true;
-  });
+  const accounts = coverage(txns);
+  return monthsBetween(txns[0].date, txns[txns.length - 1].date).filter((m) =>
+    accounts.some((a) => a.months.has(m) && daysBetween(a.from, monthStart(m)) >= -3 && daysBetween(monthEnd(m), a.to) >= -3));
+}
+
+/** Months between the first and last transaction with no transaction in any account: a statement is missing. */
+export function uncoveredMonths(txns: Txn[]): string[] {
+  if (txns.length === 0) return [];
+  const accounts = coverage(txns);
+  return monthsBetween(txns[0].date, txns[txns.length - 1].date).filter((m) => !accounts.some((a) => a.months.has(m)));
 }
 
 /** Period choices that make sense for the data: a 2-day statement gets only "All", a year gets more. */
@@ -48,7 +68,8 @@ export function bucketUnit(range: Range): Summary["bucketUnit"] {
 }
 
 /** Spending per day, week or month across the period. Buckets the data only partly covers are marked. */
-export function buckets(txns: Txn[], range: Range, dataFrom: string, dataTo: string): Bucket[] {
+/** `gaps`: months no statement covers; their buckets are marked partial. */
+export function buckets(txns: Txn[], range: Range, dataFrom: string, dataTo: string, gaps: string[] = []): Bucket[] {
   const unit = bucketUnit(range);
   const out: Bucket[] = [];
   let start = range.from;
@@ -57,7 +78,7 @@ export function buckets(txns: Txn[], range: Range, dataFrom: string, dataTo: str
   while (start <= range.to) {
     const end = unit === "day" ? start : unit === "week" ? addDays(start, 6) : monthEnd(monthOf(start));
     const label = unit === "month" ? monthLabel(monthOf(start)).replace(" 20", " '") : unit === "week" ? `Week of ${dayLabel(start)}` : dayLabel(start);
-    out.push({ key: start, label, from: start, to: end, spend: 0, partial: start < dataFrom || end > dataTo || start < range.from || end > range.to });
+    out.push({ key: start, label, from: start, to: end, spend: 0, partial: start < dataFrom || end > dataTo || start < range.from || end > range.to || gaps.includes(monthOf(start)) || gaps.includes(monthOf(end)) });
     start = addDays(end, 1);
   }
   for (const t of txns) {
@@ -118,7 +139,7 @@ export function summarize(txns: Txn[], q: { range?: string; from?: string; to?: 
     count: spendRows.length,
     days,
     perDay: Math.round(spend / days),
-    buckets: buckets(txns, range, dataFrom, dataTo),
+    buckets: buckets(txns, range, dataFrom, dataTo, uncoveredMonths(txns)),
     bucketUnit: bucketUnit(range),
     categories,
     needsReview: txns.filter((t) => t.categoryId === null || (t.by === "llm" && (t.confidence ?? 0) < 0.7)).length,
@@ -151,7 +172,7 @@ export function categoryDetail(txns: Txn[], categoryId: number | null, q: { rang
     average: counted.length ? Math.round(spend / counted.length) : 0,
     share: s.spend ? spend / s.spend : 0,
     usual: s.categories.find((c) => c.categoryId === categoryId)?.usual ?? usualByCategory(txns, s.days)?.get(categoryId) ?? null,
-    buckets: buckets(mine.map((t) => ({ ...t, kind: t.kind === "expense" || t.kind === null ? t.kind : "expense" })), s.range, s.dataFrom!, s.dataTo!),
+    buckets: buckets(mine.map((t) => ({ ...t, kind: t.kind === "expense" || t.kind === null ? t.kind : "expense" })), s.range, s.dataFrom!, s.dataTo!, uncoveredMonths(txns)),
     merchants: [...merchants.values()].sort((a, b) => b.spend - a.spend),
     transactions: counted.sort((a, b) => b.date.localeCompare(a.date) || a.amount - b.amount),
     excludedHere: inRange.filter((t) => t.excluded),

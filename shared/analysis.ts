@@ -100,6 +100,8 @@ export interface Recurring {
   payments: number;
   status: "active" | "late" | "stopped";
   accountId: number;
+  /** A bill whose amount changes every time (electricity, phone): no "price went up" alerts for it. */
+  varies?: boolean;
 }
 
 export interface UpcomingMonth {

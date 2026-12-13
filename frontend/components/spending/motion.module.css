@@ -1,0 +1,26 @@
+/* Calm, purposeful motion: things rise into place, bars grow from their baseline, the AI note shimmers while it is
+   being written. Everything stops for people who ask for reduced motion. */
+.rise { animation: rise 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.growY { transform-origin: bottom; animation: growY 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.growX { transform-origin: left; animation: growX 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.shimmer {
+  background: linear-gradient(90deg, rgb(161 161 170 / 18%) 25%, rgb(161 161 170 / 38%) 50%, rgb(161 161 170 / 18%) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+.pulse { animation: pulse 1.8s ease-in-out infinite; }
+.fill { transition: width 500ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.partial {
+  background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 45%) 0 2px, transparent 2px 6px);
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes growY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes growX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .growY, .growX, .shimmer, .pulse { animation: none; }
+  .fill { transition: none; }
+}

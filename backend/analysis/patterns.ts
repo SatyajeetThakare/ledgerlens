@@ -1,8 +1,8 @@
 import type { Bucket, Cadence, Finding, Insights, Recurring, Txn, UpcomingMonth } from "@/shared/analysis";
-import { formatMoney } from "@/shared/money";
+import { formatRupees } from "@/shared/money";
 import { addDays, addMonths, cv, daysBetween, mean, median, monthEnd, monthLabel, monthOf, monthsBetween, monthStart } from "./dates";
 import { isSpend } from "./ledger";
-import { fullMonths } from "./spending";
+import { fullMonths, uncoveredMonths } from "./spending";
 
 const CADENCES: [Cadence, number, number, number][] = [
   // name, min gap, max gap, months per step (0 = weekly)
@@ -17,7 +17,7 @@ const YEARLY_CATEGORIES = new Set(["Insurance", "Taxes", "Education"]);
 const YEARLY_WORDS = /\b(annual|yearly|renewal|membership|premium|policy)\b/i;
 const DISCRETIONARY = new Set(["Food Delivery", "Dining Out", "Shopping", "Entertainment & Subscriptions", "Personal Care", "Travel"]);
 const MIN_EXCESS = 200_000; // ₹2,000: smaller differences are noise, not news
-const rupees = (p: number) => formatMoney(p).replace(/\.00$/, "");
+const rupees = (p: number) => formatRupees(p);
 
 const step = (date: string, c: Cadence, gap: number) => {
   const months = CADENCES.find((x) => x[0] === c)![3];
@@ -36,9 +36,14 @@ export function findRecurring(txns: Txn[]): Recurring[] {
   }
   const out: Recurring[] = [];
   for (const list of groups.values()) {
-    // Several products from one merchant (two policies, two plans) are split by amount, within ±15%.
-    const bands: Txn[][] = [];
-    for (const t of [...list].sort((a, b) => a.amount - b.amount)) {
+    // A bill that varies (electricity, phone) but arrives on a steady weekly or monthly rhythm is one series.
+    // Otherwise several products from one merchant (two policies, two plans) are split by amount, within ±15%.
+    const byDate = [...list].sort((a, b) => a.date.localeCompare(b.date));
+    const allGaps = byDate.slice(1).map((p, i) => daysBetween(byDate[i].date, p.date));
+    const rhythm = CADENCES.find(([, lo, hi]) => median(allGaps) >= lo && median(allGaps) <= hi)?.[0];
+    const oneSeries = byDate.length >= 3 && (rhythm === "weekly" || rhythm === "monthly") && cv(allGaps) < 0.25 && cv(byDate.map((t) => t.amount)) < 0.35;
+    const bands: Txn[][] = oneSeries ? [byDate] : [];
+    for (const t of oneSeries ? [] : [...list].sort((a, b) => a.amount - b.amount)) {
       const band = bands.find((b) => Math.abs(b[0].amount - t.amount) <= Math.abs(b[0].amount) * 0.15);
       if (band) band.push(t);
       else bands.push([t]);
@@ -52,12 +57,12 @@ export function findRecurring(txns: Txn[]): Recurring[] {
       const gaps = pays.slice(1).map((p, i) => daysBetween(pays[i].date, p.date));
       const g = median(gaps);
       const cadence = CADENCES.find(([, lo, hi]) => g >= lo && g <= hi);
-      const steady = pays.length >= 3 && cv(gaps) < 0.25 && (cv(amounts) < 0.15 || latest.category === "Utilities & Bills");
+      const steady = pays.length >= 3 && cv(gaps) < 0.25 && (cv(amounts) < 0.15 || oneSeries);
       if (cadence && (steady || (cadence[0] === "yearly" && pays.length >= 2))) {
         const next = step(latest.date, cadence[0], g);
         const late = daysBetween(next, end);
         const status = late > g * 0.5 ? "stopped" : late > Math.max(7, g * 0.15) ? "late" : "active";
-        out.push({ ...base, cadence: cadence[0], basis: "pattern", nextDate: next, status });
+        out.push({ ...base, cadence: cadence[0], basis: "pattern", nextDate: next, status, varies: oneSeries && cv(amounts) >= 0.05 });
         continue;
       }
       const yearlyType = YEARLY_CATEGORIES.has(latest.category) || YEARLY_WORDS.test(latest.description);
@@ -72,7 +77,8 @@ export function findRecurring(txns: Txn[]): Recurring[] {
 
 /** The next 12 months from `asOf`: regular bills every month plus specific bigger payments in the month they fall. */
 export function lookAhead(recurring: Recurring[], asOf: string) {
-  const months = monthsBetween(asOf, addMonths(asOf, 11)).slice(0, 12);
+  // One extra month so a yearly payment made early this month a year ago (due again a year on) is not missed.
+  const months = monthsBetween(asOf, addMonths(asOf, 12)).slice(0, 13);
   const upcoming: UpcomingMonth[] = months.map((m) => ({ month: m, label: monthLabel(m), regular: 0, special: [], total: 0 }));
   const prepare: Insights["prepare"] = [];
   for (const r of recurring.filter((x) => x.status !== "stopped")) {
@@ -102,12 +108,12 @@ export function lookAhead(recurring: Recurring[], asOf: string) {
     }
   }
   for (const u of upcoming) u.total = u.regular + u.special.reduce((s, x) => s + x.amount, 0);
-  return { upcoming, prepare: prepare.sort((a, b) => a.date.localeCompare(b.date)) };
+  return { upcoming: upcoming.slice(0, 12), prepare: prepare.sort((a, b) => a.date.localeCompare(b.date)) };
 }
 
-function monthTotals(txns: Txn[], months: string[]): Bucket[] {
+function monthTotals(txns: Txn[], months: string[], full: string[]): Bucket[] {
   return months.map((m) => ({
-    key: m, label: monthLabel(m), from: monthStart(m), to: monthEnd(m), partial: false,
+    key: m, label: monthLabel(m), from: monthStart(m), to: monthEnd(m), partial: !full.includes(m),
     spend: txns.filter((t) => isSpend(t) && monthOf(t.date) === m).reduce((s, t) => s - t.amount, 0),
   }));
 }
@@ -117,7 +123,7 @@ export function buildInsights(txns: Txn[], asOf: string): Insights {
   const dataFrom = txns[0]?.date ?? null;
   const dataTo = txns[txns.length - 1]?.date ?? null;
   const full = fullMonths(txns);
-  const months = dataFrom && dataTo ? monthTotals(txns, monthsBetween(dataFrom, dataTo)).map((b) => ({ ...b, partial: !full.includes(b.key) })) : [];
+  const months = dataFrom && dataTo ? monthTotals(txns, monthsBetween(dataFrom, dataTo), full) : [];
   const fullBuckets = months.filter((b) => !b.partial);
   const monthlyAverage = fullBuckets.length >= 2 ? Math.round(mean(fullBuckets.map((b) => b.spend))) : null;
   const spend = txns.filter(isSpend);
@@ -242,7 +248,7 @@ export function buildInsights(txns: Txn[], asOf: string): Insights {
     }
   }
   for (const r of recurring) {
-    if (r.payments >= 3 && r.basis === "pattern" && r.latest > r.typical * 1.1 && r.latest - r.typical >= 5_000) {
+    if (r.payments >= 3 && r.basis === "pattern" && !r.varies && r.latest > r.typical * 1.1 && r.latest - r.typical >= 5_000) {
       checks.push({ id: `price-${r.merchant}`, kind: "price-change", severity: "info", amount: r.latest - r.typical,
         title: `${r.merchant} went up to ${rupees(r.latest)}`, detail: `It was usually ${rupees(r.typical)} (${r.cadence}).` });
     }
@@ -255,11 +261,17 @@ export function buildInsights(txns: Txn[], asOf: string): Insights {
       title: r.status === "late" ? `${r.merchant} not seen since ${r.lastDate}` : `${r.merchant} seems to have stopped`,
       detail: `Paid ${r.cadence} (${rupees(r.typical)}); the next was due about ${r.nextDate}. ${r.category === "Insurance" ? "A missed premium can lapse a policy: check it." : "Cancelled, moved to another account, or not in the statements yet?"}` });
   }
+  const none = uncoveredMonths(txns);
+  if (none.length) {
+    missing.push({ id: "gap-all", kind: "coverage-gap", severity: "watch", amount: null,
+      title: `No statement covers ${none.map((m) => monthLabel(m)).join(", ")}`,
+      detail: "Import the statements for these months. Until then they are left out of averages and “usual”, and their totals show as zero." });
+  }
   const byAccount = new Map<number, Txn[]>();
   for (const t of txns) byAccount.set(t.accountId, [...(byAccount.get(t.accountId) ?? []), t]);
   for (const list of byAccount.values()) {
     const have = new Set(list.map((t) => monthOf(t.date)));
-    const gaps = monthsBetween(list[0].date, list[list.length - 1].date).filter((m) => !have.has(m));
+    const gaps = monthsBetween(list[0].date, list[list.length - 1].date).filter((m) => !have.has(m) && !none.includes(m));
     if (gaps.length) {
       missing.push({ id: `gap-${list[0].accountId}`, kind: "coverage-gap", severity: "info", amount: null,
         title: `${list[0].account}: no transactions in ${gaps.map((m) => monthLabel(m)).join(", ")}`,

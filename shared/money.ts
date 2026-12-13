@@ -6,3 +6,8 @@ export function formatMoney(minor: number, currency = "INR"): string {
     minimumFractionDigits: 2,
   }).format(minor / 100);
 }
+
+/** Whole rupees for dashboards, e.g. 1234567 → "₹12,346". Exact paise stay in tables and tooltips. */
+export function formatRupees(minor: number): string {
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Math.round(minor / 100));
+}
