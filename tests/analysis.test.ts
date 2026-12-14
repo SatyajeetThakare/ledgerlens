@@ -113,3 +113,19 @@ describe("missing statements", () => {
     expect(ins.checks.some((f) => f.kind === "price-change" && f.title.startsWith("Bescom"))).toBe(false);
   });
 });
+
+describe("the overview numbers", () => {
+  it("compares a period with your usual, counting only days a statement covers", async () => {
+    const { db } = await yearDb();
+    const csv = ["ICICI Bank", "Account Number: XXXXXXXX7788", "Date,Narration,Withdrawal Amt.,Deposit Amt.,Closing Balance", "01/06/26,UPI-SWIGGY-SWIGGY@ICICI,400,,9600", "20/06/26,POS DMART,600,,9000"].join("\n");
+    await importStatement(db, { fileName: "june.csv", content: Buffer.from(csv) });
+    const txns = loadLedger(db);
+    const s = summarize(txns, { range: "1y" })!;
+    expect(s.gaps).toEqual(["2026-04", "2026-05"]);
+    const full = summarize(txns, { range: "all" })!;
+    expect(full.usual).toBeGreaterThan(s.usual!); // longer period, and no gap days removed from it... still scaled down for its own gaps
+    const food = s.categories.find((c) => c.name === "Food Delivery")!;
+    expect(food.series).toHaveLength(s.buckets.length);
+    expect(food.series.reduce((a, b) => a + b, 0)).toBe(food.spend);
+  });
+});

@@ -46,6 +46,8 @@ export interface CategoryTotal {
   count: number;
   /** Usual spend for a period this long, from your full months; null without enough history. */
   usual: number | null;
+  /** Spend per trend bucket, for a sparkline (same buckets as Summary.buckets). */
+  series: number[];
 }
 
 export interface Summary {
@@ -61,6 +63,10 @@ export interface Summary {
   count: number;
   days: number;
   perDay: number;
+  /** Usual total spending for the covered days of this period (median full month, scaled); null under 2 full months. */
+  usual: number | null;
+  /** Months in this period with no statement (YYYY-MM); their spending is unknown, not zero. */
+  gaps: string[];
   buckets: Bucket[];
   bucketUnit: "day" | "week" | "month";
   categories: CategoryTotal[];

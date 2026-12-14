@@ -104,6 +104,15 @@ export function usualByCategory(txns: Txn[], days: number): Map<number | null, n
   return new Map([...per].map(([id, months]) => [id, Math.round(median(full.map((m) => months.get(m) ?? 0)) * scale)]));
 }
 
+/** Usual total spending for a period this many days long: the median full month, scaled. Null under 2 full months. */
+export function usualTotal(txns: Txn[], days: number): number | null {
+  const full = fullMonths(txns);
+  if (full.length < 2) return null;
+  const totals = new Map<string, number>();
+  for (const t of txns) if (isSpend(t) && full.includes(monthOf(t.date))) totals.set(monthOf(t.date), (totals.get(monthOf(t.date)) ?? 0) - t.amount);
+  return Math.round(median(full.map((m) => totals.get(m) ?? 0)) * (Math.min(days, 366) / AVG_MONTH));
+}
+
 export function summarize(txns: Txn[], q: { range?: string; from?: string; to?: string }): Summary | null {
   if (txns.length === 0) return null;
   const dataFrom = txns[0].date;
@@ -115,12 +124,19 @@ export function summarize(txns: Txn[], q: { range?: string; from?: string; to?: 
   const spend = spendRows.reduce((s, t) => s - t.amount, 0);
   const days = daysBetween(range.from, range.to) + 1;
   const usual = usualByCategory(txns, days);
+  const uncovered = uncoveredMonths(txns);
+  const trend = buckets(txns, range, dataFrom, dataTo, uncovered);
+  // Months with no statement: say so, and compare only the covered days with your usual.
+  const gaps = uncovered.filter((m) => monthEnd(m) >= range.from && monthStart(m) <= range.to);
+  const gapDays = gaps.reduce((n, m) => n + daysBetween(range.from > monthStart(m) ? range.from : monthStart(m), range.to < monthEnd(m) ? range.to : monthEnd(m)) + 1, 0);
 
   const byCat = new Map<number | null, CategoryTotal>();
   for (const t of spendRows) {
-    const c = byCat.get(t.categoryId) ?? { categoryId: t.categoryId, name: t.category, essential: t.essential, spend: 0, share: 0, count: 0, usual: usual?.get(t.categoryId) ?? null };
+    const c = byCat.get(t.categoryId) ?? { categoryId: t.categoryId, name: t.category, essential: t.essential, spend: 0, share: 0, count: 0, usual: usual?.get(t.categoryId) ?? null, series: trend.map(() => 0) };
     c.spend += -t.amount;
     c.count++;
+    const i = trend.findIndex((b) => t.date >= b.from && t.date <= b.to);
+    if (i >= 0) c.series[i] += -t.amount;
     byCat.set(t.categoryId, c);
   }
   const categories = [...byCat.values()].map((c) => ({ ...c, share: spend ? c.spend / spend : 0 })).sort((a, b) => b.spend - a.spend);
@@ -139,7 +155,9 @@ export function summarize(txns: Txn[], q: { range?: string; from?: string; to?: 
     count: spendRows.length,
     days,
     perDay: Math.round(spend / days),
-    buckets: buckets(txns, range, dataFrom, dataTo, uncoveredMonths(txns)),
+    usual: usualTotal(txns, days - gapDays),
+    gaps,
+    buckets: trend,
     bucketUnit: bucketUnit(range),
     categories,
     needsReview: txns.filter((t) => t.categoryId === null || (t.by === "llm" && (t.confidence ?? 0) < 0.7)).length,

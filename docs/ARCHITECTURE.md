@@ -68,8 +68,8 @@ components (forms, the brewery) live in `frontend/` and talk to the backend only
 | Git + GitHub | Version control | Feature-branch workflow (see CLAUDE.md) | In use |
 
 Planned by the design doc, not installed yet (each needs approval before adding): sqlite-vec (embeddings),
-Playwright (end-to-end test), an OCR engine for scanned PDFs. Charts are plain HTML and CSS
-(`frontend/components/spending/TrendBars.tsx`), so Recharts is not needed for now.
+Playwright (end-to-end test), an OCR engine for scanned PDFs. Charts are plain HTML, CSS and SVG
+(`frontend/components/spending/TrendBars.tsx`, `AreaTrend.tsx`, `Sparkline.tsx`), so Recharts is not needed for now.
 
 ## Local AI layer
 

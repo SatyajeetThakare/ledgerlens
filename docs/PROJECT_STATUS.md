@@ -1,10 +1,10 @@
 # LedgerLens project status
 
-As of 2026-12-13: Phase 1 (Import) is complete: CSV and PDF statements of any length, with the account read from
+As of 2026-12-14: Phase 1 (Import) is complete: CSV and PDF statements of any length, with the account read from
 the statement. Phase 2 (Categorize) is 7 of 8: seed rules, local-AI categorization, a review queue and learning
-from corrections. Phase 3 (Analyze) is 7 of 10: a spending dashboard with a page per category, insights for the
+from corrections. Phase 3 (Analyze) is 8 of 11: a calm overview (one number against your usual, a trend, category cards) with a page per category, insights for the
 year (peak month, above usual, could cut, missing) and money to prepare for policies and yearly payments, worded
-by local AI and fact-checked. Overall, 23 of 31 planned features (74%) are shipped. This doc is shown live as
+by local AI and fact-checked. Overall, 24 of 32 planned features (75%) are shipped. This doc is shown live as
 the **Status** page (`/status`) in the app; the **Features** page (`/features`) shows the same features by phase.
 
 ## What we set out to build
@@ -28,16 +28,16 @@ insight text and turning questions into read-only SQL. No data leaves the machin
 | --- | --- | --- | --- |
 | 1. Import | A full year imports with balances matching | 9 of 9 | CSV and PDF, accounts detected, statements kept out of git |
 | 2. Categorize | Under 5% of rows need manual review | 7 of 8 | Rules, local AI, review, learning; merchant resolution next |
-| 3. Analyze | Every analysis has a page and a test | 7 of 10 | Dashboard, insights, money to prepare; budgets, insurance, comparisons next |
+| 3. Analyze | Every analysis has a page and a test | 8 of 11 | Calm overview, insights, money to prepare; budgets, insurance, comparisons next |
 | 4. Ask | 20 test questions return the right numbers | 0 of 4 | Not started |
 
 ## What works today
 
 | Capability | What you can do |
 | --- | --- |
-| Import | Drop PDF or CSV statements covering two days or a whole year. The bank and account are read from the statement, password PDFs are opened with a password used once, balances are reconciled, and re-imports never duplicate. Files are read in memory and never saved. |
+| Import | Drop PDF or CSV statements (the Import page lists what you imported so far) covering two days or a whole year. The bank and account are read from the statement, password PDFs are opened with a password used once, balances are reconciled, and re-imports never duplicate. Files are read in memory and never saved. |
 | Categories | About 90 rules sort common Indian merchants on import; transfers between your accounts are paired; the local AI sorts the rest with a progress bar. `/review` holds what nobody was sure about, and every correction becomes a rule. |
-| Spending dashboard | The overview shows spending for any period that fits your data, the trend against your usual month, and every category. Investments, own transfers and excluded payments are kept apart. |
+| Overview | At a glance: what you spent in the period against your usual (counting only days a statement covers), a smooth trend, a card per category with a sparkline, and what is coming up. Investments, own transfers and excluded payments are kept apart; months with no statement are named. |
 | Category detail | Click a category: totals, usual, trend, who you paid, and every payment with change-category and exclude. |
 | Insights | Month by month with the peak and what drove it; categories above their usual; fees, subscriptions and habits you could cut; payments that stopped and months with no statement; double charges and big one-offs; regular payments. |
 | Money to prepare | A 13-month look-ahead: last year's policy or yearly fee becomes "keep ₹X ready by <date>, set aside ₹Y a month", plus regular bills per month. |
@@ -67,7 +67,7 @@ One Next.js app split into `backend/` (data and logic), `frontend/` (UI) and `sh
 thin routing shell. ESLint and tests enforce the split. Details, tools and guardrails:
 [ARCHITECTURE.md](./ARCHITECTURE.md). Change history by feature: [FEATURE_LOG.md](./FEATURE_LOG.md).
 
-Health on 2026-12-13: typecheck, lint and 89 tests pass (plus 3 live Ollama tests via `npm run test:ai`); all
+Health on 2026-12-14: typecheck, lint and 90 tests pass (plus 3 live Ollama tests via `npm run test:ai`); all
 health checks OK on a scratch database.
 
 ## Next steps
