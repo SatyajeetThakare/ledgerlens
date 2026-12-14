@@ -127,6 +127,7 @@ export const FEATURES: Feature[] = [
   { id: "spending-dashboard", phase: 3, name: "Spending dashboard", summary: "Any period by category, with a detail page behind every category and the trend over time.", status: "shipped", shippedOn: "2026-12-13", tasks: [{ label: "Dashboard", done: true }, { label: "Category detail", done: true }, { label: "Insights page", done: true }] },
   { id: "money-to-prepare", phase: 3, name: "Money to prepare", summary: "Looks ahead 12 months: policies, yearly payments and regular bills, with what to set aside.", status: "shipped", shippedOn: "2026-12-13", tasks: [{ label: "12-month look-ahead", done: true }] },
   { id: "ai-notes", phase: 3, name: "Local AI notes", summary: "Short summaries written by local AI from computed facts; any number it invents is rejected.", status: "shipped", shippedOn: "2026-12-13", tasks: [{ label: "Notes with a number check", done: true }] },
+  { id: "calm-overview", phase: 3, name: "Calm overview", summary: "The home page at a glance: one number for the period against your usual, a smooth trend, category cards with sparklines, and what is coming up.", status: "brewing", tasks: [{ label: "Hero number with usual", done: false }, { label: "Smooth trend", done: false }, { label: "Category cards", done: false }, { label: "Coming up strip", done: false }, { label: "Move imports and roadmap off the main view", done: false }] },
 
   // Phase 4: Ask
   { id: "sql-views", phase: 4, name: "Read-only views", summary: "Five clean SQL views the assistant may query.", status: "planned" },
