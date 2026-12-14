@@ -23,6 +23,29 @@ Files:
 
 ---
 
+### 2026-12-14 · `calm-overview` · Calm overview
+Branch: `feature/overview-redesign` · Status: shipped
+
+Why: the first overview was long, cluttered, plain and hard to read at a glance: four stacked sections, repeated
+totals, the roadmap card and an imports table on the home page.
+
+Changes:
+- One clear answer first: how much went out in the period, counted up, with a chip saying whether that is above,
+  below or about your usual. "Usual" counts only days a statement covers, and months with no statement are named.
+- A smooth area trend with a dashed usual line, hover crosshair, hollow markers for partial or missing periods,
+  and a table view. The line draws itself in.
+- "Where it went": one card per category with amount, share, a sparkline and its usual (amber when above it);
+  the top 8, with the rest a click away.
+- "Coming up": the next two big payments and how much to set aside, plus how many things are worth a look.
+- The roadmap strip is one quiet line at the bottom; recent imports moved to the Import page; repeated tiles gone.
+- The nav scrolls sideways on narrow screens instead of widening the page.
+
+Files:
+- `frontend/components/spending/{CalmOverview,AreaTrend,Sparkline,CountUp,curve}.tsx|ts`, `motion.module.css`.
+- `frontend/components/{RoadmapLine,RecentImports}.tsx` (new); `OverviewView`, `BrewerySummary`, `SpendingDashboard` removed.
+- `backend/analysis/spending.ts`, `shared/analysis.ts`: `Summary.usual`, `Summary.gaps`, `CategoryTotal.series`.
+- `app/page.tsx`, `app/import/page.tsx`, `app/layout.tsx`. Tests: `tests/analysis.test.ts`.
+
 ### 2026-12-13 · `spending-dashboard` `money-to-prepare` `ai-notes` `spike-detection` `recurring-detection` `unnecessary-score` · Spending insights
 Branch: `feature/spending-insights` · Status: shipped
 
