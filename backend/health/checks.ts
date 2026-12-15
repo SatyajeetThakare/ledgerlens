@@ -9,9 +9,10 @@ import { aiConfigProblems, isCloudModel, isLocalUrl } from "../ai/config";
 import { listInstalledModels, safeAiPort } from "../ai/probe";
 import type { DB } from "../db/client";
 import { getEgressState, type EgressState } from "../privacy/egress";
-import { accounts, statements } from "../db/schema";
+import { accounts, statements, transactions } from "../db/schema";
 import { scanStatementFiles, type StatementScan } from "../privacy/statementFiles";
 import { defaultLanProbe, type LanProbe } from "./lanProbe";
+import { formatMoney } from "@/shared/money";
 import type { HealthCheck, HealthReport } from "@/shared/health";
 
 /** Environment variables that would let code reach a cloud AI service. LedgerLens never reads them. */
@@ -139,6 +140,16 @@ export async function runHealthChecks(deps: HealthDeps = {}): Promise<HealthRepo
       bad.length
         ? { id: "balance-mismatch", area: "data", severity: "warning", title: `${bad.length} statement${bad.length === 1 ? "" : "s"} did not reconcile`, detail: bad.slice(0, 5).map((b) => `${b.bank}: ${b.fileName}${b.note ? ` (${b.note})` : ""}`).join("; "), fix: "Check the file for missing rows; totals from these statements may be off." }
         : { id: "balance-mismatch", area: "data", severity: "ok", title: "All statement balances reconcile", detail: "Every imported statement with a balance column adds up." },
+    );
+  }
+
+  // A stored row with no description is almost always a totals line misread as a payment.
+  if (deps.db) {
+    const blank = deps.db.select({ date: transactions.txnDate, amount: transactions.amount }).from(transactions).where(eq(transactions.descriptionRaw, "")).all();
+    checks.push(
+      blank.length
+        ? { id: "blank-payments", area: "data", severity: "warning", title: `${blank.length} payment${blank.length === 1 ? " has" : "s have"} no description`, detail: `${blank.slice(0, 5).map((b) => `${formatMoney(b.amount)} on ${b.date}`).join("; ")}. This is often a statement's totals line read as a payment, which inflates your spending.`, fix: "Compare with the statement. Open Transactions, find the row, and exclude it if it is not a real payment." }
+        : { id: "blank-payments", area: "data", severity: "ok", title: "Every payment has a description", detail: "No totals or summary lines were read as payments." },
     );
   }
 

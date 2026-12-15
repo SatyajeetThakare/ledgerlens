@@ -23,6 +23,22 @@ Files:
 
 ---
 
+### 2026-12-16 · `pdf-import` · Fix: summary line read as a payment
+Branch: `feature/totals-line-fix` · Status: shipped
+
+Why: the totals at the end of an HDFC PDF (opening balance, debits, credits, closing balance) were stored as one
+large payment with no description, which inflated spending.
+
+Changes:
+- A line with amounts but no date and no text is never a payment; nor is one with both a debit and a credit.
+- A health check alerts when any stored payment has no description.
+- Payees glued to digits keep their name; payments with no name at all are kept apart by reference digits, so a
+  correction to one no longer applies to all. Dividend credits and "US stocks" payments get their category.
+
+Files:
+- `backend/parsers/{pdf,csv}.ts`, `backend/categorize/{merchant,applyRules}.ts`, `backend/health/checks.ts`.
+  Tests: `tests/totalsLine.test.ts`.
+
 ### 2026-12-14 · `calm-overview` · Calm overview
 Branch: `feature/overview-redesign` · Status: shipped
 

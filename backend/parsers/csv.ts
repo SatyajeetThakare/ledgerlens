@@ -72,8 +72,12 @@ export function parseTable(table: string[][], opts: ParseOptions = {}): ParseRes
     if (map.debit !== undefined && map.credit !== undefined) {
       const dr = parseMoney(r[map.debit]);
       const cr = parseMoney(r[map.credit]);
-      if (dr && cr) amount = Math.abs(cr) - Math.abs(dr);
-      else if (dr) amount = -Math.abs(dr);
+      if (dr && cr) {
+        // No payment goes out and comes in at once: this is a totals or summary line.
+        skipped.push({ line, reason: "totals line" });
+        return;
+      }
+      if (dr) amount = -Math.abs(dr);
       else if (cr) amount = Math.abs(cr);
     } else if (map.amount !== undefined) {
       amount = parseMoney(r[map.amount]);
