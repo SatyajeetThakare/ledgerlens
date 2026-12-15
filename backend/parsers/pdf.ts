@@ -161,7 +161,8 @@ export function linesToTable(lines: Line[]): { table: string[][]; preamble: stri
       last = null;
     } else if (money && current) {
       if (!current.debit && !current.credit && !current.amount) Object.assign(current, row); // amounts printed a line lower
-      else rows.push((current = { ...row, date: current.date, description: words })); // same date, printed once
+      else if (/[a-z]/i.test(words)) rows.push((current = { ...row, date: current.date, description: words })); // same date, printed once
+      else current = null; // numbers with no date and no text: the statement's summary (opening balance, totals), not a payment
       last = line;
     } else if (words && current && last && last.page === line.page && last.y - line.y < line.height * 2.2) {
       current.description = `${current.description ?? ""} ${words}`.trim();

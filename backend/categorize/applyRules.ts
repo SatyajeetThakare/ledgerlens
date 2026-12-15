@@ -18,12 +18,14 @@ export function seedCategory(r: Row): string | null {
     if (r.accountType === "credit_card") return /payment|thank you|autopay/i.test(r.raw) ? "Credit Card Payment" : "Refunds & Cashback";
     if (/\b(SALARY|PAYROLL|STIPEND)\b/.test(r.clean)) return "Salary";
     if (/\b(REFUND|REVERSAL|REVERSED|CASHBACK)\b/i.test(r.raw)) return "Refunds & Cashback";
-    if (r.txnType === "interest" || /\bDIVIDEND\b/.test(r.clean)) return "Interest & Dividends";
+    if (r.txnType === "interest" || /\bDIVIDEND\b/.test(r.clean) || /(INT|FIN|SPL)DIV\d/i.test(r.raw)) return "Interest & Dividends";
     const rule = SEED_RULES.find((s) => s.pattern.test(r.clean));
     if (!rule) return null;
     // Money back from a fund or your own account stays what it is; money back from a shop is a refund.
     return ["Investments", "Self Transfer"].includes(rule.category) ? rule.category : "Refunds & Cashback";
   }
+  // PDF lines wrap inside words ("US S TOCKS"), so this one is matched without spaces.
+  if (/USSTOCKS/i.test(r.raw.replace(/\s/g, ""))) return "Investments";
   const rule = SEED_RULES.find((s) => s.pattern.test(r.clean));
   if (rule) return rule.category;
   if (r.txnType === "atm") return "Cash Withdrawal";
@@ -49,7 +51,7 @@ export function applyRules(db: DB) {
       .all();
 
     for (const { t, accountType } of rows) {
-      const name = merchantName(t.descriptionClean);
+      const name = merchantName(t.descriptionClean, t.descriptionRaw);
       let mid = merchantId.get(name);
       if (mid === undefined) {
         mid = tx.insert(merchants).values({ canonicalName: name }).returning({ id: merchants.id }).get().id;
