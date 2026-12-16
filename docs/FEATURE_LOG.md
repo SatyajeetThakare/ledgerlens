@@ -24,9 +24,21 @@ Files:
 ---
 
 ### 2026-12-16 · `payments-by-category` · Payments by category
-Branch: `feature/payments-by-category` · Status: brewing
+Branch: `feature/payments-by-category` · Status: shipped
 
 Why: the Payments page was one long list by date, so it was hard to see what the payments were for.
+
+Changes:
+- Payments opens grouped by category, in four sections: spending, money in, investments, transfers. Each category shows
+  its total, share and count, and opens to its payments, where you can change the category or exclude one.
+- A switch goes back to the list by date; filters carry over, and there is a new category filter.
+- Spending totals use the overview's rules, and a test checks they agree. Excluded payments are listed but not added.
+- A category shows its latest 50 payments, with a link to all of them.
+
+Files:
+- `backend/queries/transactions.ts`: `paymentsByCategory` and the `category` filter. `shared/analysis.ts`: its types.
+- `frontend/components/PaymentGroups.tsx` (new), `TransactionsView.tsx`, `frontend/ui.ts` (`categoryHue`),
+  `spending/board.module.css`, `app/transactions/page.tsx`, `tests/paymentsByCategory.test.ts`.
 
 ### 2026-12-16 · `neon-ui` · Neon dashboard look
 Branch: `feature/neon-ui` · Status: shipped

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { CategoryTotal, Insights, Payment, Summary } from "@/shared/analysis";
 import { formatMoney, formatRupees } from "@/shared/money";
-import { button, card } from "../../ui";
+import { button, card, categoryHue } from "../../ui";
 import { CategoryIcon, UiIcon } from "../icons";
 import { AiNote } from "./AiNote";
 import b from "./board.module.css";
@@ -14,8 +14,6 @@ import m from "./motion.module.css";
 import { Prepare } from "./Prepare";
 import { RangePills } from "./RangePills";
 
-/** A steady colour per category: the step spreads neighbouring ids around the wheel. */
-const hue = (id: number | null) => ((id ?? 0) * 137) % 360;
 const monthName = (x: string) => new Date(`${x}-01T00:00:00Z`).toLocaleString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" });
 const pct = (x: number) => `${x > 0 && x < 0.01 ? "<1" : Math.round(x * 100)}%`;
 
@@ -122,7 +120,7 @@ export function OverviewBoard({ summary: s, insights }: { summary: Summary | nul
               {s.categories.slice(4).map((c, i) => (
                 <li key={c.categoryId ?? "none"}>
                   <Link {...tile(c)} className={`${b.tile} ${b.swatch} flex h-36 flex-col items-center justify-center rounded-2xl px-2 text-center outline-none hover:shadow-xl hover:shadow-black/50 focus-visible:ring-2 focus-visible:ring-emerald-400`}
-                    style={{ "--hue": hue(c.categoryId), "--angle": `${(i * 37) % 180}deg` } as React.CSSProperties}>
+                    style={{ "--hue": categoryHue(c.categoryId), "--angle": `${(i * 37) % 180}deg` } as React.CSSProperties}>
                     <CategoryIcon name={c.name} glow className="h-10 w-10" />
                     <span className="mt-2 line-clamp-2 text-xs text-zinc-100">{c.name}</span>
                     <span className="mt-0.5 text-sm font-semibold tabular-nums text-white">{formatRupees(c.spend)}</span>
