@@ -1,4 +1,4 @@
-import type { Bucket, CategoryDetail, CategoryTotal, Range, Summary, Txn } from "@/shared/analysis";
+import type { Bucket, CategoryDetail, CategoryTotal, Range, Summary, Txn, Payment } from "@/shared/analysis";
 import { addDays, addMonths, dayLabel, daysBetween, median, monthEnd, monthLabel, monthOf, monthsBetween, monthStart } from "./dates";
 import { isSpend } from "./ledger";
 
@@ -104,6 +104,8 @@ export function usualByCategory(txns: Txn[], days: number): Map<number | null, n
   return new Map([...per].map(([id, months]) => [id, Math.round(median(full.map((m) => months.get(m) ?? 0)) * scale)]));
 }
 
+const toPayment = (t: Txn): Payment => ({ id: t.id, date: t.date, merchant: t.merchant, category: t.category, categoryId: t.categoryId, amount: -t.amount });
+
 /** Usual total spending for a period this many days long: the median full month, scaled. Null under 2 full months. */
 export function usualTotal(txns: Txn[], days: number): number | null {
   const full = fullMonths(txns);
@@ -160,6 +162,8 @@ export function summarize(txns: Txn[], q: { range?: string; from?: string; to?: 
     buckets: trend,
     bucketUnit: bucketUnit(range),
     categories,
+    recent: [...spendRows].reverse().slice(0, 5).map(toPayment),
+    biggest: [...spendRows].sort((a, b) => a.amount - b.amount).slice(0, 4).map(toPayment),
     needsReview: txns.filter((t) => t.categoryId === null || (t.by === "llm" && (t.confidence ?? 0) < 0.7)).length,
   };
 }

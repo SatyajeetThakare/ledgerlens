@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CategoryDetail } from "@/shared/analysis";
 import { formatMoney, formatRupees } from "@/shared/money";
 import { card } from "../../ui";
+import { CategoryIcon } from "../icons";
 import { AiNote } from "./AiNote";
 import { isAboveUsual } from "./CategoryBars";
 import { RangePills } from "./RangePills";
@@ -27,7 +28,7 @@ export function CategoryDetailView({ d, categories, slug }: { d: CategoryDetail;
       <div className="space-y-1">
         <Link href={back} className="text-sm text-zinc-500 hover:underline">← All categories</Link>
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h1 className="text-2xl font-semibold">{d.name}</h1>
+          <h1 className="flex items-center gap-4 text-2xl font-semibold"><CategoryIcon name={d.name} glow className="h-14 w-14" />{d.name}</h1>
           <RangePills presets={d.summary.presets} current={preset} href={(p) => `/spending/${slug}?range=${p}`} />
         </div>
         <p className="text-sm text-zinc-500">
@@ -77,7 +78,7 @@ export function CategoryDetailView({ d, categories, slug }: { d: CategoryDetail;
 
       <section className={card}>
         <h2 className="mb-1 text-sm font-semibold">Every payment</h2>
-        <p className="mb-3 text-xs text-zinc-500">Wrong category? Change it here; tick “all” to remember it for that merchant. Exclude a payment to keep it out of your spending and averages.</p>
+        <p className="mb-3 text-xs text-zinc-500">Wrong category? Click it to pick another. The eye leaves a payment out of your spending and averages.</p>
         <TxnTable rows={d.transactions} categories={categories} />
         {d.excludedHere.length > 0 && (
           <details className="mt-4">
@@ -92,25 +93,21 @@ export function CategoryDetailView({ d, categories, slug }: { d: CategoryDetail;
 
 function TxnTable({ rows, categories }: { rows: CategoryDetail["transactions"]; categories: CategoryOption[] }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead className="text-left text-xs text-zinc-500">
-          <tr><th className="py-2 font-normal">Date</th><th className="font-normal">Merchant</th><th className="font-normal">Account</th><th className="text-right font-normal">Amount</th><th className="pl-4 font-normal">Category</th></tr>
-        </thead>
-        <tbody>
-          {rows.map((t) => (
-            <tr key={t.id} className="border-t border-zinc-100 align-middle dark:border-zinc-800">
-              <td className="whitespace-nowrap py-2 pr-3 tabular-nums text-zinc-500">{t.date}</td>
-              <td className="max-w-64 pr-3"><span className="block truncate" title={t.description}>{t.merchant}</span>
-                {t.by === "llm" && <span className="text-[11px] text-zinc-500">sorted by local AI{t.confidence !== null ? ` · ${Math.round(t.confidence * 100)}% sure` : ""}</span>}
-              </td>
-              <td className="whitespace-nowrap pr-3 text-zinc-500">{t.account}</td>
-              <td className="whitespace-nowrap text-right tabular-nums">{formatMoney(-t.amount)}</td>
-              <td className="pl-4"><TxnActions id={t.id} merchant={t.merchant} categoryId={t.categoryId} excluded={t.excluded} categories={categories} compact /></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ul className="divide-y divide-zinc-800/70">
+      {rows.map((t) => (
+        <li key={t.id} className="-mx-2 flex flex-wrap items-center gap-x-4 gap-y-2 px-2 py-3 transition-colors hover:bg-zinc-800/40">
+          <span className="w-12 shrink-0 text-center text-xs text-zinc-500">
+            <span className="block text-base font-semibold text-zinc-200 tabular-nums">{t.date.slice(8)}</span>
+            {new Date(`${t.date}T00:00:00Z`).toLocaleString("en-IN", { month: "short", year: "2-digit", timeZone: "UTC" })}
+          </span>
+          <span className="min-w-40 flex-1">
+            <span className="block truncate text-sm font-medium" title={t.description}>{t.merchant}</span>
+            <span className="block text-xs text-zinc-500">{t.account}{t.by === "llm" ? ` · sorted by local AI${t.confidence !== null ? `, ${Math.round(t.confidence * 100)}% sure` : ""}` : ""}</span>
+          </span>
+          <TxnActions id={t.id} merchant={t.merchant} categoryId={t.categoryId} excluded={t.excluded} categories={categories} />
+          <span className="w-28 text-right text-sm font-semibold tabular-nums">{formatMoney(-t.amount)}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
