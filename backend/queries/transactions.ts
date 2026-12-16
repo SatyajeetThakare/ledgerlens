@@ -1,5 +1,6 @@
-import { and, desc, eq, gte, like, lte, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, isNull, like, lte, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
+import type { PaymentGroup, PaymentSection } from "@/shared/analysis";
 import type { DB } from "../db/client";
 import { accounts, categories, merchants, transactions } from "../db/schema";
 
@@ -9,21 +10,26 @@ export const TransactionFilters = z.object({
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   q: z.string().trim().max(100).optional(),
   direction: z.enum(["debit", "credit"]).optional(),
+  /** A category id, or "none" for payments without one. */
+  category: z.union([z.literal("none"), z.coerce.number().int().positive()]).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(500).default(100),
 });
 export type TransactionFilters = z.infer<typeof TransactionFilters>;
 
-export function listTransactions(db: DB, f: TransactionFilters) {
+function condition(f: TransactionFilters) {
   const where: SQL[] = [];
   if (f.accountId) where.push(eq(transactions.accountId, f.accountId));
   if (f.from) where.push(gte(transactions.txnDate, f.from));
   if (f.to) where.push(lte(transactions.txnDate, f.to));
   if (f.direction) where.push(eq(transactions.direction, f.direction));
   if (f.q) where.push(like(transactions.descriptionRaw, `%${f.q.replace(/[%_]/g, "")}%`));
-  const cond = where.length ? and(...where) : undefined;
+  if (f.category) where.push(f.category === "none" ? isNull(transactions.categoryId) : eq(transactions.categoryId, f.category));
+  return where.length ? and(...where) : undefined;
+}
 
-  const rows = db
+const selectRows = (db: DB, cond: SQL | undefined) =>
+  db
     .select({
       id: transactions.id,
       txnDate: transactions.txnDate,
@@ -36,7 +42,9 @@ export function listTransactions(db: DB, f: TransactionFilters) {
       last4: accounts.last4,
       currency: accounts.currency,
       merchant: merchants.canonicalName,
+      categoryId: transactions.categoryId,
       category: categories.name,
+      kind: categories.kind,
       excluded: transactions.excluded,
     })
     .from(transactions)
@@ -45,11 +53,10 @@ export function listTransactions(db: DB, f: TransactionFilters) {
     .leftJoin(categories, eq(categories.id, transactions.categoryId))
     .where(cond)
     .orderBy(desc(transactions.txnDate), desc(transactions.id))
-    .limit(f.pageSize)
-    .offset((f.page - 1) * f.pageSize)
-    .all();
+    .$dynamic();
 
-  const totals = db
+const selectTotals = (db: DB, cond: SQL | undefined) =>
+  db
     .select({
       count: sql<number>`count(*)`,
       debits: sql<number>`coalesce(sum(case when ${transactions.amount} < 0 then ${transactions.amount} end), 0)`,
@@ -59,5 +66,46 @@ export function listTransactions(db: DB, f: TransactionFilters) {
     .where(cond)
     .get()!;
 
-  return { rows, totals, page: f.page, pageSize: f.pageSize };
+export function listTransactions(db: DB, f: TransactionFilters) {
+  const cond = condition(f);
+  const rows = selectRows(db, cond).limit(f.pageSize).offset((f.page - 1) * f.pageSize).all();
+  return { rows, totals: selectTotals(db, cond), page: f.page, pageSize: f.pageSize };
+}
+
+const SECTIONS: PaymentSection["id"][] = ["spending", "income", "investment", "transfer"];
+
+/**
+ * Matching payments grouped by category, biggest first, in the sections the overview uses: money out counts as
+ * spending unless it is a transfer or investment, and uncategorized money out is spending too. Excluded payments are
+ * listed but left out of the totals. Each group carries its latest `perGroup` payments.
+ */
+export function paymentsByCategory(db: DB, f: TransactionFilters, perGroup = 50) {
+  const cond = condition(f);
+  const groups = new Map<string, { section: PaymentSection["id"]; g: PaymentGroup }>();
+  for (const t of selectRows(db, cond).all()) {
+    const section = t.kind === null || (t.kind === "expense" && t.amount > 0) ? (t.amount < 0 ? "spending" : "income") : t.kind === "expense" ? "spending" : t.kind;
+    const key = `${section}:${t.categoryId}`;
+    const { g } = groups.get(key) ?? { g: { categoryId: t.categoryId, name: t.category ?? "Needs a category", out: 0, in: 0, count: 0, excluded: 0, share: 0, payments: [] } as PaymentGroup };
+    g.count++;
+    if (t.excluded) g.excluded++;
+    else if (t.amount < 0) g.out -= t.amount;
+    else g.in += t.amount;
+    if (g.payments.length < perGroup) {
+      g.payments.push({ id: t.id, date: t.txnDate, merchant: t.merchant ?? (t.descriptionClean || t.descriptionRaw), description: t.descriptionRaw, account: [t.bank, t.last4].filter(Boolean).join(" "), amount: t.amount, excluded: t.excluded });
+    }
+    groups.set(key, { section, g });
+  }
+  const sections = SECTIONS.flatMap((id): PaymentSection[] => {
+    const mine = [...groups.values()].filter((x) => x.section === id).map((x) => x.g);
+    if (mine.length === 0) return [];
+    const size = (g: PaymentGroup) => g.out + g.in;
+    const all = mine.reduce((n, g) => n + size(g), 0);
+    return [{
+      id,
+      out: mine.reduce((n, g) => n + g.out, 0),
+      in: mine.reduce((n, g) => n + g.in, 0),
+      groups: mine.sort((a, b) => size(b) - size(a)).map((g) => ({ ...g, share: all ? size(g) / all : 0 })),
+    }];
+  });
+  return { sections, totals: selectTotals(db, cond) };
 }

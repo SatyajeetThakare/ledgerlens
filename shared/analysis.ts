@@ -79,6 +79,23 @@ export interface Summary {
 /** A payment as shown in short lists. `amount` is positive paise. */
 export interface Payment { id: number; date: string; merchant: string; category: string; categoryId: number | null; amount: number }
 
+/** One category on the Payments page. `out` and `in` are positive paise and leave excluded payments out. */
+export interface PaymentGroup {
+  categoryId: number | null;
+  name: string;
+  out: number;
+  in: number;
+  /** Every matching payment, excluded ones included. */
+  count: number;
+  excluded: number;
+  /** Part of its section, 0 to 1. */
+  share: number;
+  /** The latest payments; `count` can be higher. `amount` is signed paise. */
+  payments: { id: number; date: string; merchant: string; description: string; account: string; amount: number; excluded: boolean }[];
+}
+
+export interface PaymentSection { id: "spending" | "income" | "investment" | "transfer"; out: number; in: number; groups: PaymentGroup[] }
+
 export interface MerchantTotal { merchant: string; spend: number; count: number }
 
 export interface CategoryDetail {
