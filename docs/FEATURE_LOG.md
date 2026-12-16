@@ -23,6 +23,11 @@ Files:
 
 ---
 
+### 2026-12-16 · `payments-by-category` · Payments by category
+Branch: `feature/payments-by-category` · Status: brewing
+
+Why: the Payments page was one long list by date, so it was hard to see what the payments were for.
+
 ### 2026-12-16 · `neon-ui` · Neon dashboard look
 Branch: `feature/neon-ui` · Status: shipped
 
