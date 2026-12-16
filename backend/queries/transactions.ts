@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, like, lte, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import type { DB } from "../db/client";
-import { accounts, transactions } from "../db/schema";
+import { accounts, categories, merchants, transactions } from "../db/schema";
 
 export const TransactionFilters = z.object({
   accountId: z.coerce.number().int().positive().optional(),
@@ -33,10 +33,16 @@ export function listTransactions(db: DB, f: TransactionFilters) {
       balanceAfter: transactions.balanceAfter,
       txnType: transactions.txnType,
       bank: accounts.bank,
+      last4: accounts.last4,
       currency: accounts.currency,
+      merchant: merchants.canonicalName,
+      category: categories.name,
+      excluded: transactions.excluded,
     })
     .from(transactions)
     .innerJoin(accounts, eq(accounts.id, transactions.accountId))
+    .leftJoin(merchants, eq(merchants.id, transactions.merchantId))
+    .leftJoin(categories, eq(categories.id, transactions.categoryId))
     .where(cond)
     .orderBy(desc(transactions.txnDate), desc(transactions.id))
     .limit(f.pageSize)

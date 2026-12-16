@@ -3,6 +3,7 @@ import type { Account } from "@/backend/db/schema";
 import type { listTransactions } from "@/backend/queries/transactions";
 import { formatMoney } from "@/shared/money";
 import { button, input } from "../ui";
+import { CategoryIcon } from "./icons";
 
 type Props = {
   result: ReturnType<typeof listTransactions>;
@@ -18,7 +19,7 @@ export function TransactionsView({ result, accounts, params }: Props) {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Transactions</h1>
+      <h1 className="text-2xl font-semibold">Payments</h1>
       <form className="flex flex-wrap items-end gap-2">
         <select name="accountId" defaultValue={params.accountId ?? ""} className={input}>
           <option value="">All accounts</option>
@@ -39,26 +40,25 @@ export function TransactionsView({ result, accounts, params }: Props) {
         {totals.count.toLocaleString("en-IN")} transactions · out {formatMoney(-totals.debits)} · in {formatMoney(totals.credits)}
       </p>
 
-      <table className="w-full text-sm">
-        <thead className="text-left text-zinc-500">
-          <tr><th className="py-2">Date</th><th>Description</th><th>Type</th><th>Account</th><th className="text-right">Amount</th><th className="text-right">Balance</th></tr>
-        </thead>
-        <tbody>
-          {rows.map((t) => (
-            <tr key={t.id} className="border-t border-zinc-200 dark:border-zinc-800">
-              <td className="whitespace-nowrap py-2">{t.txnDate}</td>
-              <td>
-                <div>{t.descriptionClean || t.descriptionRaw}</div>
-                <div className="text-xs text-zinc-500">{t.descriptionRaw}</div>
-              </td>
-              <td className="text-zinc-500">{t.txnType}</td>
-              <td>{t.bank}</td>
-              <td className={`text-right tabular-nums ${t.amount < 0 ? "" : "text-emerald-600"}`}>{formatMoney(t.amount, t.currency)}</td>
-              <td className="text-right tabular-nums text-zinc-500">{t.balanceAfter === null ? "" : formatMoney(t.balanceAfter, t.currency)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ul className="divide-y divide-zinc-800/70 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/80 text-sm">
+        {rows.map((t) => (
+          <li key={t.id} className={`flex items-center gap-4 px-4 py-3 transition-colors hover:bg-zinc-800/50 ${t.excluded ? "opacity-50" : ""}`}>
+            <CategoryIcon name={t.category ?? ""} glow />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium">{t.merchant ?? (t.descriptionClean || t.descriptionRaw)}</p>
+              <p className="truncate text-xs text-zinc-500" title={t.descriptionRaw}>{t.descriptionRaw || "No description in the statement"}</p>
+            </div>
+            <div className="hidden w-48 text-xs text-zinc-400 sm:block">
+              <p className="truncate">{t.category ?? "Needs a category"}{t.excluded ? " · excluded" : ""}</p>
+              <p className="text-zinc-500">{t.txnDate} · {t.bank} {t.last4}</p>
+            </div>
+            <div className="text-right tabular-nums">
+              <p className={t.amount < 0 ? "" : "text-emerald-400"}>{t.amount > 0 ? "+" : ""}{formatMoney(t.amount, t.currency)}</p>
+              <p className="text-xs text-zinc-500">{t.balanceAfter === null ? "" : `balance ${formatMoney(t.balanceAfter, t.currency)}`}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
 
       {pages > 1 && (
         <div className="flex gap-4 text-sm">

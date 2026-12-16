@@ -70,8 +70,14 @@ export interface Summary {
   buckets: Bucket[];
   bucketUnit: "day" | "week" | "month";
   categories: CategoryTotal[];
+  /** Latest and largest payments in the period. */
+  recent: Payment[];
+  biggest: Payment[];
   needsReview: number;
 }
+
+/** A payment as shown in short lists. `amount` is positive paise. */
+export interface Payment { id: number; date: string; merchant: string; category: string; categoryId: number | null; amount: number }
 
 export interface MerchantTotal { merchant: string; spend: number; count: number }
 

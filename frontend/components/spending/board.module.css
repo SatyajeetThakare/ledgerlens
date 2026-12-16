@@ -1,0 +1,23 @@
+/* Overview motion: ticks light up in order, the needle swings to its value, bars glide between categories. */
+.tick { transition: stroke 300ms ease; }
+.needle { transition: transform 1100ms cubic-bezier(0.3, 1.35, 0.5, 1); }
+.bar { transition: height 520ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms ease; }
+.tile { transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 260ms ease, box-shadow 260ms ease; }
+.tile:hover, .tile:focus-visible { transform: translateY(-3px); }
+.tile svg { transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.tile:hover svg, .tile:focus-visible svg { transform: scale(1.08); }
+.dialog { animation: pop 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.dialog::backdrop { background: rgb(3 6 14 / 72%); backdrop-filter: blur(4px); }
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+
+/* Colour swatches for category tiles: a hue with a fine woven pattern, drawn in CSS. */
+.swatch {
+  background:
+    repeating-linear-gradient(var(--angle), rgb(255 255 255 / 5%) 0 1px, transparent 1px 9px),
+    radial-gradient(120% 120% at 15% 0%, hsl(var(--hue) 62% 34%), hsl(var(--hue) 60% 13%) 75%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tick, .needle, .bar, .tile, .tile svg { transition: none; }
+  .tile:hover, .tile:hover svg, .tile:focus-visible, .tile:focus-visible svg { transform: none; }
+  .dialog { animation: none; }
+}

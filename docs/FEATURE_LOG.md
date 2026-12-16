@@ -23,6 +23,26 @@ Files:
 
 ---
 
+### 2026-12-16 · `neon-ui` · Neon dashboard look
+Branch: `feature/neon-ui` · Status: shipped
+
+Why: the interface was plain, its controls were stock form elements, and the motion was not smooth.
+
+Changes:
+- Deep navy theme with mint-to-sky accents on every page, set once in the palette. Always dark.
+- An icon rail on the left (a bottom bar on phones) and a hand-drawn line icon for every category. No icon package.
+- Overview: your four biggest categories, a spending dial (against your usual, or against money in until there is
+  enough history), bars that glide to show whichever category you point at, coloured tiles for the rest, search,
+  recent and biggest payments, and what is coming up.
+- Categories are changed from an icon picker with a "remember" switch; payment lists are rows with icons.
+- All motion stops for people who ask for reduced motion.
+
+Files:
+- `app/globals.css`, `app/layout.tsx`, `frontend/ui.ts`, `frontend/components/{icons,SideNav,TransactionsView}.tsx`.
+- `frontend/components/spending/{OverviewBoard,Gauge,TxnActions,CategoryDetailView}.tsx`, `board.module.css`;
+  `CalmOverview`, `AreaTrend`, `Sparkline` and `curve` removed.
+- `backend/analysis/spending.ts` (`recent`, `biggest`), `backend/queries/transactions.ts` (merchant and category).
+
 ### 2026-12-16 · `pdf-import` · Fix: summary line read as a payment
 Branch: `feature/totals-line-fix` · Status: shipped
 
