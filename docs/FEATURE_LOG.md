@@ -23,6 +23,12 @@ Files:
 
 ---
 
+### 2026-12-24 · `category-groups` · Category groups and cards
+Branch: `feature/category-cards` · Status: brewing
+
+Why: a flat list of 25 categories was hard to take in, loan repayments were not shown beside bank charges, and
+"L&T Finance" showed as "&tfinancelimited".
+
 ### 2026-12-16 · `payments-by-category` · Payments by category
 Branch: `feature/payments-by-category` · Status: shipped
 
