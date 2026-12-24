@@ -23,6 +23,12 @@ Files:
 
 ---
 
+### 2026-12-24 · `exact-payees` · Exact payees
+Branch: `feature/exact-payees` · Status: brewing
+
+Why: payee names were cut to four words with words like "INDIA" or a city dropped, so you could not see exactly
+who or which business you paid, or the note you wrote on the payment.
+
 ### 2026-12-24 · `category-groups` · Category groups and cards
 Branch: `feature/category-cards` · Status: shipped
 
