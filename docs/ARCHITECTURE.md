@@ -33,7 +33,8 @@ Design rationale and algorithms: [Architecture & Build Plan](https://claude.ai/c
    privacy/   network guard, CSP, statement-file scan
                 ▲                                         ▲
                 └──────────────── shared/ ────────────────┘
-                     pure types + helpers (formatMoney, Feature types)
+                     pure types + helpers (formatMoney, Feature types, categoryGroups: the one
+                     category-to-group map)
 ```
 
 | Folder | Owns | May import | Must not import |
@@ -135,6 +136,8 @@ Enforced automatically:
 
 Rules everyone follows:
 
+1. **Categories are grouped in one place.** `shared/categoryGroups.ts` maps every category to a group; screens that
+   group categories read it rather than keeping their own lists.
 1. **Money is integer paise.** Never a float. Format only at the edge with `shared/money.ts`.
 2. **Deterministic numbers.** Arithmetic, detection and statistics are plain TypeScript in `backend/`. The LLM only
    categorizes unmatched transactions, maps unknown CSV headers, writes short insight text and turns questions

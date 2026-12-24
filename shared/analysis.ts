@@ -96,6 +96,23 @@ export interface PaymentGroup {
 
 export interface PaymentSection { id: "spending" | "income" | "investment" | "transfer"; out: number; in: number; groups: PaymentGroup[] }
 
+/** A group of categories (see shared/categoryGroups.ts) on the Payments page. Its categories' `share` is of the group. */
+export interface PaymentGroupCard {
+  /** `<section>.<group id>`, unique on the page and used in the URL. */
+  key: string;
+  name: string;
+  icon: string;
+  out: number;
+  in: number;
+  count: number;
+  excluded: number;
+  /** Part of its section, 0 to 1. */
+  share: number;
+  categories: PaymentGroup[];
+}
+
+export interface PaymentCardSection { id: PaymentSection["id"]; out: number; in: number; groups: PaymentGroupCard[] }
+
 export interface MerchantTotal { merchant: string; spend: number; count: number }
 
 export interface CategoryDetail {

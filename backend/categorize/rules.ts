@@ -79,7 +79,9 @@ export const SEED_RULES: SeedRule[] = [
   m("Tata 1mg", /\bMG TECHNOLOGIES\b|\bTATA MG\b/, "Healthcare"),
   { pattern: /\b(HOSPITAL|CLINIC|PHARMA\w*|MEDICAL\w*|DIAGNOSTIC\w*|DENTAL|LABS?|DR LAL)\b/, category: "Healthcare" },
   { pattern: /\b(SCHOOL|COLLEGE|UNIVERSITY|TUITION|UDEMY|COURSERA|ACADEMY|EDUCATION)\b/, category: "Education" },
-  { pattern: /\b(EMI|LOAN|BAJAJ FIN\w*|HOME CREDIT)\b/, category: "Loan EMI" },
+  { pattern: /\b(EMI|LOAN|BAJAJ FIN\w*|HOME CREDIT|TATA CAPITAL|HDB FIN\w*|MUTHOOT)\b/, category: "Loan EMI" },
+  // L&T Finance: the cleaner leaves "&TFINANCE..." (the lone "L" is dropped).
+  { pattern: /(^|\s)L? ?& ?T ?FIN\w*|\bLT FINANCE\b/, category: "Loan EMI" },
   { pattern: /\b(INCOME TAX|ADVANCE TAX|TIN NSDL|CBDT|PROPERTY TAX|GST PAYMENT|TDS)\b/, category: "Taxes" },
 
   // Shopping and personal

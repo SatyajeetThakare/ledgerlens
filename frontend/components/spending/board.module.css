@@ -16,13 +16,8 @@
     repeating-linear-gradient(var(--angle), rgb(255 255 255 / 5%) 0 1px, transparent 1px 9px),
     radial-gradient(120% 120% at 15% 0%, hsl(var(--hue) 62% 34%), hsl(var(--hue) 60% 13%) 75%);
 }
-/* Category rows on the Payments page slide open where the browser can animate to auto height. */
-.fold { interpolate-size: allow-keywords; }
-.fold::details-content { height: 0; overflow: clip; transition: height 320ms cubic-bezier(0.2, 0.8, 0.2, 1), content-visibility 320ms allow-discrete; }
-.fold[open]::details-content { height: auto; }
 @media (prefers-reduced-motion: reduce) {
   .tick, .needle, .bar, .tile, .tile svg { transition: none; }
   .tile:hover, .tile:hover svg, .tile:focus-visible, .tile:focus-visible svg { transform: none; }
   .dialog { animation: none; }
-  .fold::details-content { transition: none; }
 }

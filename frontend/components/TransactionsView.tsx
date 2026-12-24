@@ -1,16 +1,16 @@
 import Link from "next/link";
 import type { Account } from "@/backend/db/schema";
-import type { listTransactions, paymentsByCategory } from "@/backend/queries/transactions";
+import type { listTransactions, paymentCards } from "@/backend/queries/transactions";
 import { formatMoney } from "@/shared/money";
 import { button, input } from "../ui";
 import { CategoryIcon } from "./icons";
-import { PaymentGroups } from "./PaymentGroups";
+import { PaymentCards } from "./PaymentCards";
 import type { CategoryOption } from "./spending/TxnActions";
 
 type ListResult = ReturnType<typeof listTransactions>;
 type Props = {
-  /** One of the two: payments grouped by category, or a page of them by date. */
-  grouped: ReturnType<typeof paymentsByCategory> | null;
+  /** One of the two: payments as group and category cards, or a page of them by date. */
+  grouped: ReturnType<typeof paymentCards> | null;
   list: ListResult | null;
   categories: CategoryOption[];
   accounts: Account[];
@@ -24,7 +24,7 @@ export function TransactionsView({ grouped, list, categories, accounts, params }
   const view = grouped ? "category" : "date";
   const totals = (grouped ?? list)!.totals;
   const filters = Object.fromEntries(Object.entries(params).filter(([k]) => k !== "page"));
-  const href = (extra: Record<string, string>) => `?${new URLSearchParams({ ...filters, ...extra })}`;
+  const href = (change: Record<string, string>) => `?${new URLSearchParams(Object.entries({ ...filters, ...change }).filter(([, v]) => v !== ""))}`;
 
   return (
     <div className="space-y-6">
@@ -32,7 +32,7 @@ export function TransactionsView({ grouped, list, categories, accounts, params }
         <h1 className="text-2xl font-semibold">Payments</h1>
         <nav aria-label="View" className="flex gap-1 rounded-full border border-zinc-800 bg-zinc-900 p-1 text-sm">
           {VIEWS.map(([id, label]) => (
-            <Link key={id} href={href({ view: id })} aria-current={id === view ? "page" : undefined}
+            <Link key={id} href={href({ view: id, group: "", cat: "" })} aria-current={id === view ? "page" : undefined}
               className={`rounded-full px-4 py-1.5 transition-colors ${id === view ? "bg-white text-zinc-900" : "text-zinc-400 hover:bg-zinc-800"}`}>{label}</Link>
           ))}
         </nav>
@@ -40,6 +40,8 @@ export function TransactionsView({ grouped, list, categories, accounts, params }
       {/* Keyed so the fields follow the URL when a link changes the filters. */}
       <form key={JSON.stringify(filters)} className="flex flex-wrap items-end gap-2">
         <input type="hidden" name="view" value={view} />
+        {grouped && params.group && <input type="hidden" name="group" value={params.group} />}
+        {grouped && params.cat && <input type="hidden" name="cat" value={params.cat} />}
         <select name="accountId" aria-label="Account" defaultValue={params.accountId ?? ""} className={input}>
           <option value="">All accounts</option>
           {accounts.map((a) => <option key={a.id} value={a.id}>{a.nickname || a.bank} {a.last4 ?? ""}</option>)}
@@ -65,7 +67,7 @@ export function TransactionsView({ grouped, list, categories, accounts, params }
       </p>
 
       {totals.count === 0 && <p className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-6 text-sm text-zinc-400">No payments match. Try a wider date range or fewer filters.</p>}
-      {grouped && <PaymentGroups sections={grouped.sections} categories={categories} allHref={(category, direction) => href({ view: "date", category, ...(direction ? { direction } : {}) })} />}
+      {grouped && totals.count > 0 && <PaymentCards sections={grouped.sections} group={params.group} cat={params.cat} categories={categories} href={href} />}
       {list && totals.count > 0 && <PaymentList list={list} pageHref={(p) => href({ page: String(p) })} />}
     </div>
   );

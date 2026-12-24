@@ -2,9 +2,9 @@
 
 As of 2026-12-24: Phase 1 (Import) is complete: CSV and PDF statements of any length, with the account read from
 the statement. Phase 2 (Categorize) is 7 of 8: seed rules, local-AI categorization, a review queue and learning
-from corrections. Phase 3 (Analyze) is 10 of 14: an overview board (spending dial, live bars, category tiles) with a page per category, insights for the
+from corrections. Phase 3 (Analyze) is 11 of 14: an overview board (spending dial, live bars, category tiles) with a page per category, insights for the
 year (peak month, above usual, could cut, missing) and money to prepare for policies and yearly payments, worded
-by local AI and fact-checked. Overall, 26 of 35 planned features (74%) are shipped. This doc is shown live as
+by local AI and fact-checked. Overall, 27 of 35 planned features (77%) are shipped. This doc is shown live as
 the **Status** page (`/status`) in the app; the **Features** page (`/features`) shows the same features by phase.
 
 ## What we set out to build
@@ -28,7 +28,7 @@ insight text and turning questions into read-only SQL. No data leaves the machin
 | --- | --- | --- | --- |
 | 1. Import | A full year imports with balances matching | 9 of 9 | CSV and PDF, accounts detected, statements kept out of git |
 | 2. Categorize | Under 5% of rows need manual review | 7 of 8 | Rules, local AI, review, learning; merchant resolution next |
-| 3. Analyze | Every analysis has a page and a test | 10 of 14 | Overview board, insights, money to prepare; budgets, insurance, comparisons next |
+| 3. Analyze | Every analysis has a page and a test | 11 of 14 | Overview board, insights, money to prepare; budgets, insurance, comparisons next |
 | 4. Ask | 20 test questions return the right numbers | 0 of 4 | Not started |
 
 ## What works today
@@ -42,10 +42,10 @@ insight text and turning questions into read-only SQL. No data leaves the machin
 | Insights | Month by month with the peak and what drove it; categories above their usual; fees, subscriptions and habits you could cut; payments that stopped and months with no statement; double charges and big one-offs; regular payments. |
 | Money to prepare | A 13-month look-ahead: last year's policy or yearly fee becomes "keep ₹X ready by <date>, set aside ₹Y a month", plus regular bills per month. |
 | Local AI notes | Short summaries on the dashboard, category and prepare panels, written by `qwen3:8b` on this Mac. Any number, month or date not in the computed facts, or a number given the wrong meaning, gets the note rejected and the plain facts shown. |
-| Payments | Grouped by category (totals, shares, and every payment one click away) or listed by date; filter by account, category, date, direction and text. |
+| Payments | Cards by group (loans with bank charges, food together, from one map in `shared/categoryGroups.ts`), then its categories, then the payments, where you can fix a category; or a list by date. Filter by account, category, date, direction and text. |
 | Feature brewery | Animated roadmap: shipped features dock into the product, brewing ones show progress. |
 | Status café | This doc as a coffee house: served cups, the brewing machine, order tickets, pantry and an ideas board. |
-| Privacy and health | `/health` lists every check; a bar on every page flags anything off: AI host not local, app reachable from the network, cloud AI keys, telemetry, Ollama down or missing models, cloud models, statements that don't reconcile, payments with no description, statement files that git could commit. |
+| Privacy and health | `/health` lists every check; a bar on every page flags anything off: AI host not local, app reachable from the network, cloud AI keys, telemetry, Ollama down or missing models, cloud models, statements that don't reconcile, payments with no description, payee names that lost letters, statement files that git could commit. |
 | Network guard | The server cannot connect anywhere but this machine, and the browser page can only talk to the app. Any attempt is blocked and raises a red alert naming the host and the code. |
 | Local AI gateway | All AI goes through `backend/ai/` to Ollama on localhost (`qwen3:8b`, `nomic-embed-text`). Other hosts and cloud models are blocked, and every call is logged without its content. |
 
@@ -67,7 +67,7 @@ One Next.js app split into `backend/` (data and logic), `frontend/` (UI) and `sh
 thin routing shell. ESLint and tests enforce the split. Details, tools and guardrails:
 [ARCHITECTURE.md](./ARCHITECTURE.md). Change history by feature: [FEATURE_LOG.md](./FEATURE_LOG.md).
 
-Health on 2026-12-16: typecheck, lint and 98 tests pass (plus 3 live Ollama tests via `npm run test:ai`); all
+Health on 2026-12-16: typecheck, lint and 101 tests pass (plus 3 live Ollama tests via `npm run test:ai`); all
 health checks OK on a scratch database.
 
 ## Next steps

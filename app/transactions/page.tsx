@@ -1,7 +1,7 @@
 import { getDb } from "@/backend/db/client";
 import { listCategories } from "@/backend/insights/service";
 import { listAccounts } from "@/backend/queries/accounts";
-import { listTransactions, paymentsByCategory, TransactionFilters } from "@/backend/queries/transactions";
+import { listTransactions, paymentCards, TransactionFilters } from "@/backend/queries/transactions";
 import { TransactionsView } from "@/frontend/components/TransactionsView";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const byDate = params.view === "date";
   return (
     <TransactionsView
-      grouped={byDate ? null : paymentsByCategory(db, filters)}
+      grouped={byDate ? null : paymentCards(db, filters)}
       list={byDate ? listTransactions(db, filters) : null}
       categories={listCategories(db).map(({ id, name, kind }) => ({ id, name, kind }))}
       accounts={listAccounts(db)}
