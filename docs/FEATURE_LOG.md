@@ -23,6 +23,29 @@ Files:
 
 ---
 
+### 2026-12-24 · `category-groups` · Category groups and cards
+Branch: `feature/category-cards` · Status: shipped
+
+Why: a flat list of 25 categories was hard to take in, loan repayments were not shown beside bank charges, and
+"L&T Finance" showed as "&tfinancelimited".
+
+Changes:
+- One map, `shared/categoryGroups.ts`, puts every category in a group: Home & Bills, Food, Getting Around, Health &
+  Insurance, Shopping & Lifestyle, Loans, Bank Charges & Fees, and so on. A test checks every category is in exactly
+  one; a new category lands in "Other" until it is added.
+- Payments opens on group cards per section. A card opens to its category cards and payments; a category card
+  narrows the list. Every card is a single link with nothing clickable inside it, so a click anywhere opens it.
+  Breadcrumbs lead back, and the URL keeps the place.
+- Names with "&" keep the letters the cleaner dropped (L&TFINANCELIMITED, M&M Financial), and L&T Finance, Tata
+  Capital, HDB Financial and Muthoot are sorted as Loan EMI.
+- New `payee-names` health check: a warning if a payee name starts with a symbol, meaning letters were lost.
+
+Files:
+- `shared/categoryGroups.ts` (new), `shared/analysis.ts`, `backend/queries/transactions.ts` (`paymentCards`).
+- `frontend/components/PaymentCards.tsx` (new; replaces `PaymentGroups.tsx`), `TransactionsView.tsx`, `frontend/ui.ts`.
+- `backend/categorize/merchant.ts`, `backend/categorize/rules.ts`, `backend/health/checks.ts`,
+  `tests/paymentsByCategory.test.ts`.
+
 ### 2026-12-16 · `payments-by-category` · Payments by category
 Branch: `feature/payments-by-category` · Status: shipped
 

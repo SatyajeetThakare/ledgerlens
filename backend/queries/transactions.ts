@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, isNull, like, lte, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import type { PaymentGroup, PaymentSection } from "@/shared/analysis";
+import type { PaymentCardSection, PaymentGroup, PaymentGroupCard, PaymentSection } from "@/shared/analysis";
+import { groupOf, groupRank } from "@/shared/categoryGroups";
 import type { DB } from "../db/client";
 import { accounts, categories, merchants, transactions } from "../db/schema";
 
@@ -108,4 +109,32 @@ export function paymentsByCategory(db: DB, f: TransactionFilters, perGroup = 50)
     }];
   });
   return { sections, totals: selectTotals(db, cond) };
+}
+
+/**
+ * The same payments one level up: each section's categories gathered into their groups from shared/categoryGroups.ts,
+ * biggest group first. Totals are the sum of the categories, so they match the overview the same way.
+ */
+export function paymentCards(db: DB, f: TransactionFilters, perGroup = 50) {
+  const { sections, totals } = paymentsByCategory(db, f, perGroup);
+  const size = (x: { out: number; in: number }) => x.out + x.in;
+  const cards: PaymentCardSection[] = sections.map((s) => {
+    const byGroup = new Map<string, PaymentGroupCard>();
+    for (const c of s.groups) {
+      const g = groupOf(c.categoryId === null ? null : c.name);
+      const card = byGroup.get(g.id) ?? { key: `${s.id}.${g.id}`, name: g.name, icon: g.icon, out: 0, in: 0, count: 0, excluded: 0, share: 0, categories: [] };
+      card.out += c.out;
+      card.in += c.in;
+      card.count += c.count;
+      card.excluded += c.excluded;
+      card.categories.push(c);
+      byGroup.set(g.id, card);
+    }
+    const all = size(s);
+    const groups = [...byGroup.entries()]
+      .sort(([a, x], [b, y]) => size(y) - size(x) || groupRank(a) - groupRank(b))
+      .map(([, g]) => ({ ...g, share: all ? size(g) / all : 0, categories: g.categories.map((c) => ({ ...c, share: size(g) ? size(c) / size(g) : 0 })) }));
+    return { id: s.id, out: s.out, in: s.in, groups };
+  });
+  return { sections: cards, totals };
 }

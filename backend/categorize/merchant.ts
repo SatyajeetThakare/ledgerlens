@@ -11,8 +11,20 @@ export function merchantName(clean: string, raw = ""): string {
   const known = SEED_RULES.find((r) => r.merchant && r.pattern.test(clean));
   if (known) return known.merchant!;
   const words = clean.replace(FILLER, " ").replace(/\s+/g, " ").trim().replace(TRAILING_BANK, "").split(" ");
-  const unique = words.filter((w, i) => w && words.indexOf(w) === i).slice(0, 4);
-  return unique.map((w) => (w.length <= 3 && !/[AEIOU]/.test(w) ? w : w[0] + w.slice(1).toLowerCase())).join(" ") || nameFromRaw(raw);
+  const unique = words.map((w) => restoreAmpersand(w, raw)).filter((w, i, all) => w && all.indexOf(w) === i).slice(0, 4);
+  // A name with "&" (L&T, M&M) stays as the bank prints it.
+  return unique.map((w) => (w.includes("&") || (w.length <= 3 && !/[AEIOU]/.test(w)) ? w : w[0] + w.slice(1).toLowerCase())).join(" ") || nameFromRaw(raw);
+}
+
+/**
+ * The cleaner drops lone letters ("ACH D-"), which also cuts "L&TFINANCE" to "&TFINANCE" and "M&M" to "M&". The whole
+ * word is taken back from the statement's own text, so the name reads as the bank printed it.
+ */
+function restoreAmpersand(word: string, raw: string): string {
+  if (!word.includes("&")) return word;
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const whole = raw.toUpperCase().match(new RegExp(`[A-Z0-9]*${escaped}[A-Z0-9]*`))?.[0] ?? word;
+  return whole.replace(/^&+|&+$/g, "");
 }
 
 /**

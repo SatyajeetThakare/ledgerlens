@@ -2,14 +2,14 @@
  * Privacy and health checks behind the in-app alert bar and /health. Each check says what is off and how to fix
  * it. Add a check here whenever something could quietly go off radar (see CLAUDE.md).
  */
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { recentAiCalls } from "../ai/audit";
 import type { AiPort } from "../ai/client";
 import { aiConfigProblems, isCloudModel, isLocalUrl } from "../ai/config";
 import { listInstalledModels, safeAiPort } from "../ai/probe";
 import type { DB } from "../db/client";
 import { getEgressState, type EgressState } from "../privacy/egress";
-import { accounts, statements, transactions } from "../db/schema";
+import { accounts, merchants, statements, transactions } from "../db/schema";
 import { scanStatementFiles, type StatementScan } from "../privacy/statementFiles";
 import { defaultLanProbe, type LanProbe } from "./lanProbe";
 import { formatMoney } from "@/shared/money";
@@ -150,6 +150,18 @@ export async function runHealthChecks(deps: HealthDeps = {}): Promise<HealthRepo
       blank.length
         ? { id: "blank-payments", area: "data", severity: "warning", title: `${blank.length} payment${blank.length === 1 ? " has" : "s have"} no description`, detail: `${blank.slice(0, 5).map((b) => `${formatMoney(b.amount)} on ${b.date}`).join("; ")}. This is often a statement's totals line read as a payment, which inflates your spending.`, fix: "Compare with the statement. Open Transactions, find the row, and exclude it if it is not a real payment." }
         : { id: "blank-payments", area: "data", severity: "ok", title: "Every payment has a description", detail: "No totals or summary lines were read as payments." },
+    );
+  }
+
+  // A payee name that starts with a symbol lost letters while the narration was cleaned ("&tfinance" for L&T).
+  if (deps.db) {
+    const odd = deps.db.selectDistinct({ name: merchants.canonicalName }).from(merchants)
+      .innerJoin(transactions, eq(transactions.merchantId, merchants.id))
+      .where(sql`${merchants.canonicalName} glob '[^A-Za-z0-9]*'`).all();
+    checks.push(
+      odd.length
+        ? { id: "payee-names", area: "data", severity: "warning", title: `${odd.length} payee name${odd.length === 1 ? "" : "s"} lost letters`, detail: `${odd.slice(0, 5).map((o) => `"${o.name}"`).join(", ")} start${odd.length === 1 ? "s" : ""} with a symbol, so part of the name was cut while reading the statement. Rules and corrections may not match it.`, fix: "Compare with the statement and report the narration so the name reader can be fixed." }
+        : { id: "payee-names", area: "data", severity: "ok", title: "Payee names read whole", detail: "No payee name starts with a symbol." },
     );
   }
 
