@@ -11,6 +11,7 @@ import type { DB } from "../db/client";
 import { getEgressState, type EgressState } from "../privacy/egress";
 import { accounts, merchants, statements, transactions } from "../db/schema";
 import { scanStatementFiles, type StatementScan } from "../privacy/statementFiles";
+import { readPayee } from "../categorize/payee";
 import { defaultLanProbe, type LanProbe } from "./lanProbe";
 import { formatMoney } from "@/shared/money";
 import type { HealthCheck, HealthReport } from "@/shared/health";
@@ -162,6 +163,18 @@ export async function runHealthChecks(deps: HealthDeps = {}): Promise<HealthRepo
       odd.length
         ? { id: "payee-names", area: "data", severity: "warning", title: `${odd.length} payee name${odd.length === 1 ? "" : "s"} lost letters`, detail: `${odd.slice(0, 5).map((o) => `"${o.name}"`).join(", ")} start${odd.length === 1 ? "s" : ""} with a symbol, so part of the name was cut while reading the statement. Rules and corrections may not match it.`, fix: "Compare with the statement and report the narration so the name reader can be fixed." }
         : { id: "payee-names", area: "data", severity: "ok", title: "Payee names read whole", detail: "No payee name starts with a symbol." },
+    );
+  }
+
+  // Payee names are read from each narration. If a bank's layout is not understood, names quietly fall back.
+  if (deps.db) {
+    const out = deps.db.select({ raw: transactions.descriptionRaw }).from(transactions).where(sql`${transactions.amount} < 0 and ${transactions.descriptionRaw} <> ''`).all();
+    const unread = out.filter((r) => readPayee(r.raw) === null).length;
+    const share = out.length ? unread / out.length : 0;
+    checks.push(
+      unread >= 5 && share >= 0.2
+        ? { id: "payee-unread", area: "data", severity: "warning", title: `Could not read who was paid for ${unread} payments (${Math.round(share * 100)}%)`, detail: "These show a shortened merchant name instead of the exact payee. A bank's narration layout may not be understood yet.", fix: "Open Payments, By payee: rows marked \"no name in the statement\" are the ones. Report the bank so its layout can be added." }
+        : { id: "payee-unread", area: "data", severity: "ok", title: "Payees read from narrations", detail: out.length ? `The exact payee was read for ${out.length - unread} of ${out.length} payments.` : "No payments yet." },
     );
   }
 

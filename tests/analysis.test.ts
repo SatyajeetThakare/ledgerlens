@@ -40,7 +40,7 @@ describe("a year of spending", () => {
     const food = txns.find((t) => t.category === "Food Delivery")!;
     const d = categoryDetail(txns, food.categoryId, { range: "all" })!;
     expect(d.count).toBe(96);
-    expect(d.merchants[0].merchant).toBe("Swiggy");
+    expect(d.merchants[0].merchant).toBe("SWIGGY"); // the exact payee, as the statement prints it
     expect(d.buckets.every((b) => b.spend > 0)).toBe(true);
   });
 

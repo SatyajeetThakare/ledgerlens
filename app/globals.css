@@ -26,3 +26,162 @@ body {
   font-family: "Avenir Next", Avenir, "Segoe UI", ui-sans-serif, system-ui, -apple-system, Roboto, sans-serif;
 }
 
+.feature-pipeline {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.feature-pipeline::before {
+  position: absolute;
+  top: 1rem;
+  bottom: 1rem;
+  left: 1rem;
+  border-left: 2px dashed rgb(161 161 170 / 55%);
+  content: "";
+}
+
+.feature-pipeline-card {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  border: 1px solid rgb(228 228 231);
+  border-radius: 0.75rem;
+  background: rgb(255 255 255);
+  padding: 1rem 1rem 1rem 2.75rem;
+}
+
+.feature-pipeline-node {
+  position: absolute;
+  top: 1.15rem;
+  left: 0.65rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid rgb(161 161 170);
+  border-radius: 9999px;
+  background: rgb(250 250 250);
+}
+
+.feature-pipeline-node.is-up-next {
+  border-color: rgb(16 185 129);
+  background: rgb(16 185 129);
+  box-shadow: 0 0 0 0 rgb(16 185 129 / 35%);
+  animation: feature-pulse 2s ease-out infinite;
+}
+
+.feature-pipeline-beacon {
+  position: absolute;
+  z-index: 2;
+  top: 0.85rem;
+  left: 0.8rem;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 9999px;
+  background: rgb(16 185 129);
+  box-shadow: 0 0 0.75rem rgb(16 185 129 / 70%);
+  animation: feature-flow-vertical 9s linear infinite;
+}
+
+.feature-status {
+  border-radius: 9999px;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.feature-status.is-live {
+  background: rgb(16 185 129 / 12%);
+  color: rgb(4 120 87);
+}
+
+.feature-status.is-next {
+  background: rgb(245 158 11 / 15%);
+  color: rgb(180 83 9);
+}
+
+.feature-status.is-planned {
+  background: rgb(113 113 122 / 12%);
+  color: rgb(82 82 91);
+}
+
+@keyframes feature-pulse {
+  70% {
+    box-shadow: 0 0 0 0.5rem rgb(16 185 129 / 0%);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(16 185 129 / 0%);
+  }
+}
+
+@keyframes feature-flow-vertical {
+  to {
+    transform: translateY(36rem);
+  }
+}
+
+@media (min-width: 768px) {
+  .feature-pipeline {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .feature-pipeline::before {
+    top: 1.1rem;
+    right: 2rem;
+    bottom: auto;
+    left: 2rem;
+    border-top: 2px dashed rgb(161 161 170 / 55%);
+    border-left: 0;
+  }
+
+  .feature-pipeline-card {
+    padding: 2.5rem 1rem 1rem;
+  }
+
+  .feature-pipeline-node {
+    top: 0.75rem;
+    left: 1.2rem;
+  }
+
+  .feature-pipeline-beacon {
+    top: 0.9rem;
+    left: 2rem;
+    animation-name: feature-flow-horizontal;
+  }
+
+  @keyframes feature-flow-horizontal {
+    to {
+      transform: translateX(68vw);
+    }
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .feature-pipeline-card {
+    border-color: rgb(39 39 42);
+    background: rgb(24 24 27);
+  }
+
+  .feature-pipeline-node {
+    background: rgb(24 24 27);
+  }
+
+  .feature-status.is-live {
+    color: rgb(110 231 183);
+  }
+
+  .feature-status.is-next {
+    color: rgb(253 186 116);
+  }
+
+  .feature-status.is-planned {
+    color: rgb(212 212 216);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feature-pipeline-node.is-up-next,
+  .feature-pipeline-beacon {
+    animation: none;
+  }
+}

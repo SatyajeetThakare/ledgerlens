@@ -22,7 +22,7 @@ Design rationale and algorithms: [Architecture & Build Plan](https://claude.ai/c
    parsers/   CSV, PDF, columns, money, dates ui.ts       shared class strings
    import/    import service, balances,      components/spending/  dashboard, category,
               account detection                insights, review, charts, AI note
-   categorize/ seed rules, merchants, transfers, local-AI batches, corrections
+   categorize/ seed rules, merchants, payees, transfers, local-AI batches, corrections
    analysis/  periods, totals, recurring, insights, look-ahead (pure functions)
    insights/  page services, facts for AI notes, the note fact-check
    queries/   read models for pages/APIs

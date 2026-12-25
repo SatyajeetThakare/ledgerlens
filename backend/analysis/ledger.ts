@@ -2,6 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import type { DB } from "../db/client";
 import { accounts, categories, merchants, transactions } from "../db/schema";
 import type { Txn } from "@/shared/analysis";
+import { readPayee } from "../categorize/payee";
 
 /** Every transaction with its account, merchant and category, oldest first. */
 export function loadLedger(db: DB): Txn[] {
@@ -20,6 +21,7 @@ export function loadLedger(db: DB): Txn[] {
       account: [nickname || bank, last4].filter(Boolean).join(" "),
       amount: t.amount,
       merchant: merchant ?? t.descriptionClean,
+      payee: readPayee(t.descriptionRaw),
       description: t.descriptionRaw,
       categoryId: t.categoryId,
       category: c?.name ?? (t.amount < 0 ? "Not yet categorized" : "Money in, not yet categorized"),

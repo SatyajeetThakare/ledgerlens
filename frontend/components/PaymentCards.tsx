@@ -3,6 +3,7 @@ import type { PaymentCardSection, PaymentGroup, PaymentGroupCard } from "@/share
 import { formatMoney, formatRupees } from "@/shared/money";
 import { categoryHue, groupHue } from "../ui";
 import { CategoryIcon } from "./icons";
+import { PayeeLine } from "./PayeeLine";
 import { TxnActions, type CategoryOption } from "./spending/TxnActions";
 import b from "./spending/board.module.css";
 
@@ -88,8 +89,7 @@ export function PaymentCards({ sections, group, cat, categories, href }: Props) 
             <li key={t.id} className={`flex flex-wrap items-center gap-x-4 gap-y-2 py-3 ${t.excluded ? "opacity-50" : ""}`}>
               <CategoryIcon name={t.categoryId === null ? "" : t.category} glow />
               <span className="min-w-40 flex-1">
-                <span className="block truncate text-sm font-medium" title={t.description}>{t.merchant}</span>
-                <span className="block text-xs text-zinc-500">{t.date} · {t.account}{chosen ? "" : ` · ${t.category}`}{t.excluded ? " · excluded" : ""}</span>
+                <PayeeLine payee={t.payee} fallback={t.merchant} description={t.description} extra={`${t.date} · ${t.account}${chosen ? "" : ` · ${t.category}`}${t.excluded ? " · excluded" : ""}`} />
               </span>
               <TxnActions id={t.id} merchant={t.merchant} categoryId={t.categoryId} excluded={t.excluded} categories={categories} />
               <span className={`ml-auto w-28 text-right text-sm font-semibold tabular-nums ${t.amount > 0 ? "text-emerald-400" : ""}`}>{t.amount > 0 ? "+" : ""}{formatMoney(Math.abs(t.amount))}</span>

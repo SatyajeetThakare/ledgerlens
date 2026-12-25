@@ -1,6 +1,18 @@
 /** Shapes returned by backend/analysis and drawn by the frontend. Money is integer paise; dates are YYYY-MM-DD. */
 export type CategoryKind = "income" | "expense" | "transfer" | "investment";
 
+/** Who was paid, read from the narration as the bank printed it (see backend/categorize/payee.ts). */
+export interface Payee {
+  name: string;
+  channel: "UPI" | "NEFT" | "IMPS" | "RTGS" | "ACH" | "Card" | null;
+  /** UPI id; banks often mask part of it. */
+  handle: string | null;
+  /** The payment app (from the UPI id) or the payee's bank (from the IFSC). */
+  via: string | null;
+  /** The note written on the payment, when it says something. */
+  note: string | null;
+}
+
 export interface Txn {
   id: number;
   date: string;
@@ -9,6 +21,8 @@ export interface Txn {
   /** Signed paise: negative = money out. */
   amount: number;
   merchant: string;
+  /** The exact payee, when the narration names one. */
+  payee: Payee | null;
   description: string;
   categoryId: number | null;
   category: string;
@@ -91,7 +105,7 @@ export interface PaymentGroup {
   /** Part of its section, 0 to 1. */
   share: number;
   /** The latest payments; `count` can be higher. `amount` is signed paise. */
-  payments: { id: number; date: string; merchant: string; description: string; account: string; amount: number; excluded: boolean }[];
+  payments: { id: number; date: string; merchant: string; payee: Payee | null; description: string; account: string; amount: number; excluded: boolean }[];
 }
 
 export interface PaymentSection { id: "spending" | "income" | "investment" | "transfer"; out: number; in: number; groups: PaymentGroup[] }
