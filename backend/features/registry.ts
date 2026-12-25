@@ -109,7 +109,7 @@ export const FEATURES: Feature[] = [
     href: "/health",
     shippedOn: "2026-12-10",
   },
-  { id: "exact-payees", phase: 2, name: "Exact payees", summary: "The person or business as the bank printed it, with the UPI app or bank and the payment note, plus a By payee view.", status: "brewing", tasks: [{ label: "Read payee, UPI id, bank or app and note from narrations", done: false }, { label: "Show them on every payment row", done: false }, { label: "By payee view on Payments", done: false }, { label: "Alert when payees cannot be read", done: false }] },
+  { id: "exact-payees", phase: 2, name: "Exact payees", summary: "The person or business as the bank printed it, with the UPI app or bank and the payment note, plus a By payee view.", status: "shipped", shippedOn: "2026-12-25", tasks: [{ label: "Read payee, UPI id, bank or app and note from narrations", done: true }, { label: "Show them on every payment row", done: true }, { label: "By payee view on Payments", done: true }, { label: "Alert when payees cannot be read", done: true }] },
   { id: "smart-sorting", phase: 2, name: "Smarter local sorting", summary: "Give the local AI your past corrections, the payment note and repeat patterns, and let it say it is not sure.", status: "idea" },
   { id: "merchant-resolution", phase: 2, name: "Merchant resolution", summary: "Alias, fuzzy and embedding match to one canonical merchant.", status: "planned" },
   { id: "seed-rules", phase: 2, name: "Seed rules", summary: "About 90 rules for common Indian merchants and patterns, plus salary, refunds, card bills and fees.", status: "shipped", shippedOn: "2026-12-13", tasks: [{ label: "Rules for common merchants", done: true }] },

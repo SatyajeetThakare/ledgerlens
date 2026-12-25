@@ -23,11 +23,27 @@ Files:
 
 ---
 
-### 2026-12-24 · `exact-payees` · Exact payees
-Branch: `feature/exact-payees` · Status: brewing
+### 2026-12-25 · `exact-payees` · Exact payees
+Branch: `feature/exact-payees` · Status: shipped
 
 Why: payee names were cut to four words with words like "INDIA" or a city dropped, so you could not see exactly
 who or which business you paid, or the note you wrote on the payment.
+
+Changes:
+- `readPayee` reads the payee from HDFC UPI, slash-style UPI, NEFT, IMPS, RTGS, ACH/NACH, card and card-bill
+  narrations: the full name as printed, the (masked) UPI id, the app (Google Pay, PhonePe, Paytm, Amazon Pay and
+  more, from the UPI id) or the payee's bank (from the IFSC), and the payment note when it says something.
+- Every payment row (Payments cards and list, category pages) shows the exact payee, how it was paid and the note.
+  Overview's recent and biggest payments and "Who you paid" use the exact name too.
+- New **By payee** view on Payments: everyone you paid or were paid by, biggest first; a row opens their payments.
+- Display only: the merchant key that rules and your corrections use is unchanged, so nothing learned is lost.
+- New `payee-unread` health check: a warning when the payee cannot be read for 20% or more of payments.
+
+Files:
+- `backend/categorize/payee.ts` (new), `backend/analysis/ledger.ts`, `backend/analysis/spending.ts`,
+  `backend/queries/transactions.ts` (`paymentsByPayee`, `payee` filter), `backend/health/checks.ts`, `shared/analysis.ts`.
+- `frontend/components/PayeeLine.tsx`, `PayeeList.tsx` (new), `PaymentCards.tsx`, `TransactionsView.tsx`,
+  `spending/CategoryDetailView.tsx`, `app/transactions/page.tsx`, `tests/payee.test.ts`.
 
 ### 2026-12-24 · `category-groups` · Category groups and cards
 Branch: `feature/category-cards` · Status: shipped

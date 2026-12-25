@@ -104,7 +104,10 @@ export function usualByCategory(txns: Txn[], days: number): Map<number | null, n
   return new Map([...per].map(([id, months]) => [id, Math.round(median(full.map((m) => months.get(m) ?? 0)) * scale)]));
 }
 
-const toPayment = (t: Txn): Payment => ({ id: t.id, date: t.date, merchant: t.merchant, category: t.category, categoryId: t.categoryId, amount: -t.amount });
+/** The name to show: the exact payee when the narration has one, else the merchant. */
+export const shownName = (t: Txn) => t.payee?.name ?? t.merchant;
+
+const toPayment = (t: Txn): Payment => ({ id: t.id, date: t.date, merchant: shownName(t), category: t.category, categoryId: t.categoryId, amount: -t.amount });
 
 /** Usual total spending for a period this many days long: the median full month, scaled. Null under 2 full months. */
 export function usualTotal(txns: Txn[], days: number): number | null {
@@ -178,10 +181,10 @@ export function categoryDetail(txns: Txn[], categoryId: number | null, q: { rang
   const spend = counted.reduce((sum, t) => sum - t.amount, 0);
   const merchants = new Map<string, { merchant: string; spend: number; count: number }>();
   for (const t of counted) {
-    const m = merchants.get(t.merchant) ?? { merchant: t.merchant, spend: 0, count: 0 };
+    const m = merchants.get(shownName(t)) ?? { merchant: shownName(t), spend: 0, count: 0 };
     m.spend += -t.amount;
     m.count++;
-    merchants.set(t.merchant, m);
+    merchants.set(shownName(t), m);
   }
   const sample = mine[0] ?? txns.find((t) => t.categoryId === categoryId);
   return {

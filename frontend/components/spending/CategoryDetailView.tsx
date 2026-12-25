@@ -3,6 +3,7 @@ import type { CategoryDetail } from "@/shared/analysis";
 import { formatMoney, formatRupees } from "@/shared/money";
 import { card } from "../../ui";
 import { CategoryIcon } from "../icons";
+import { PayeeLine } from "../PayeeLine";
 import { AiNote } from "./AiNote";
 import { isAboveUsual } from "./CategoryBars";
 import { RangePills } from "./RangePills";
@@ -101,8 +102,8 @@ function TxnTable({ rows, categories }: { rows: CategoryDetail["transactions"]; 
             {new Date(`${t.date}T00:00:00Z`).toLocaleString("en-IN", { month: "short", year: "2-digit", timeZone: "UTC" })}
           </span>
           <span className="min-w-40 flex-1">
-            <span className="block truncate text-sm font-medium" title={t.description}>{t.merchant}</span>
-            <span className="block text-xs text-zinc-500">{t.account}{t.by === "llm" ? ` · sorted by local AI${t.confidence !== null ? `, ${Math.round(t.confidence * 100)}% sure` : ""}` : ""}</span>
+            <PayeeLine payee={t.payee} fallback={t.merchant} description={t.description}
+              extra={`${t.account}${t.by === "llm" ? ` · sorted by local AI${t.confidence !== null ? `, ${Math.round(t.confidence * 100)}% sure` : ""}` : ""}`} />
           </span>
           <TxnActions id={t.id} merchant={t.merchant} categoryId={t.categoryId} excluded={t.excluded} categories={categories} />
           <span className="w-28 text-right text-sm font-semibold tabular-nums">{formatMoney(-t.amount)}</span>
